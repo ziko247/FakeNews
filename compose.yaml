@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fakenews
+      POSTGRES_USER: fakenews
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "fakenews", "-d", "fakenews"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ingestion:
+    profiles: [tools]
+    build: ./services/ingestion
+    environment:
+      PGHOST: db
+      PGDATABASE: fakenews
+      PGUSER: fakenews
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./data/demo:/data:ro
+
+volumes:
+  postgres_data:

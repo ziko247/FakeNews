@@ -44,7 +44,23 @@ FakeNews/
 └── docs/                # Fiche de conception technique
 ```
 
-Les dossiers de travail contiennent des fichiers `.gitkeep` pour que Git puisse conserver l’arborescence. Docker Compose sera configuré à la racine avec le premier parcours exécutable. Le versionnement des données avec DVC sera mis en place avec le corpus et les annotations.
+Les dossiers réservés aux prochaines étapes contiennent un `.gitkeep` pour conserver l’arborescence dans Git. Le versionnement DVC est prévu pour les données et les annotations d’évaluation.
+
+## Import local du corpus
+
+Depuis la racine du dépôt, lancer Docker Desktop puis exécuter ces commandes dans PowerShell.
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) {
+    Set-Content -LiteralPath .env -Value "POSTGRES_PASSWORD=$((New-Guid).Guid)" -Encoding ASCII
+}
+docker compose run --rm --build ingestion
+docker compose run --rm ingestion python -m unittest -v
+```
+
+L’importeur valide les lignes avec Pandera et écrit l’événement, les médias, les articles et les couvertures dans une transaction. Le lot pilote produit un événement et trois couvertures. Les tests couvrent le réimport, les colonnes obligatoires et l’annulation d’un lot dont un rattachement est invalide. GitHub Actions exécute les mêmes tests sur les push et les pull requests.
+
+Pour arrêter PostgreSQL en gardant le catalogue dans son volume Docker, exécuter `docker compose stop db`.
 
 ## Avancement
 
@@ -53,10 +69,10 @@ Les dossiers de travail contiennent des fichiers `.gitkeep` pour que Git puisse 
 - [x] Arborescence initiale créée.
 - [x] Corpus pilote Reko Diq constitué et vérifié.
 - [ ] Valider le corpus, les langues, les sources et les critères de réussite.
-- [ ] Importer le corpus pilote dans PostgreSQL avec validation Pandera.
+- [x] Importer le corpus pilote dans PostgreSQL avec validation Pandera.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.
 
 Le [corpus pilote](data/demo/events.json) relie la conférence de presse du 21 décembre 2026 sur Reko Diq à trois couvertures. Les angles et les déclarations attribuées sont des paraphrases annotées à partir des articles originaux. Les titres et les liens permettent de remonter aux publications. Le corpus contient un média pakistanais, un média indien et un média australien. La couverture par un média afghan reste à compléter.
 
-Le prochain livrable est l’import du corpus dans PostgreSQL. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
+Le prochain incrément est l’API de consultation du fil et des fiches. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
