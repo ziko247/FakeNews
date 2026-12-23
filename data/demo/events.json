@@ -1,0 +1,93 @@
+{
+  "annotation_language": "fr",
+  "events": [
+    {
+      "id": "reko-diq-briefing-2026-12-21",
+      "title": "Reko Diq, le Pakistan présente des éléments de son enquête",
+      "date": "2026-12-21",
+      "location": {
+        "city": "Islamabad",
+        "country_code": "PK"
+      },
+      "concerned_country_codes": ["PK", "IN", "AF"],
+      "summary": "Lors d’une conférence à Islamabad sur l’attaque du site minier de Reko Diq au Baloutchistan, des responsables pakistanais ont affirmé que l’Inde était impliquée et que l’attaque avait été préparée depuis l’Afghanistan. Le ministère indien des Affaires étrangères a rejeté les accusations visant l’Inde.",
+      "reported_in_common": [
+        {
+          "summary": "Les trois articles rapportent que huit personnes ont été tuées lors de l’attaque du site minier au début de décembre.",
+          "article_ids": ["dawn-2052793", "the-statesman-1503677182", "abc-news-107527212"]
+        }
+      ],
+      "disputed_claims": [
+        {
+          "topic": "Implication présumée de l’Inde dans l’attaque",
+          "statements": [
+            {
+              "attributed_to": "Autorités pakistanaises",
+              "summary": "Les responsables pakistanais disent avoir recueilli des éléments qui, selon eux, montrent une implication indienne.",
+              "article_ids": ["dawn-2052793", "abc-news-107527212"]
+            },
+            {
+              "attributed_to": "Ministère indien des Affaires étrangères",
+              "summary": "Le ministère rejette les accusations visant l’Inde et conteste le récit pakistanais sur la mort des otages étrangers.",
+              "article_ids": ["the-statesman-1503677182", "abc-news-107527212"]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "media": [
+    { "id": "dawn", "name": "Dawn", "country_code": "PK" },
+    { "id": "the-statesman", "name": "The Statesman", "country_code": "IN" },
+    { "id": "abc-news-au", "name": "ABC News", "country_code": "AU" }
+  ],
+  "articles": [
+    {
+      "id": "dawn-2052793",
+      "media_id": "dawn",
+      "title": "‘Transnational terrorism’: DG ISPR details India-Afghanistan nexus behind Reko Diq attack",
+      "url": "https://www.dawn.com/news/2052793/reko-diq-attack-an-act-of-indian-transnational-terrorism-handled-from-afghan-soil-says-foreign-secretary",
+      "publication_date": "2026-12-21",
+      "language": "en",
+      "reporting_credit": "News Desk"
+    },
+    {
+      "id": "the-statesman-1503677182",
+      "media_id": "the-statesman",
+      "title": "‘Repeating lies’: India rebukes Pak for blaming New Delhi over Balochistan mine attack, flags Islamabad’s terror links",
+      "url": "https://www.thestatesman.com/india/india-rejects-pakistans-allegations-over-reko-diq-mining-attack-raises-terror-links-1503677182.html",
+      "publication_date": "2026-12-22",
+      "language": "en",
+      "reporting_credit": "Statesman News Service"
+    },
+    {
+      "id": "abc-news-107527212",
+      "media_id": "abc-news-au",
+      "title": "Pakistan says investigation links India and Afghanistan to mining camp attack",
+      "url": "https://www.abc.net.au/news/2026-12-22/pakistan-mine-attack-investigation-india-afghanistan/107527212",
+      "publication_date": "2026-12-22",
+      "language": "en",
+      "reporting_credit": "Associated Press"
+    }
+  ],
+  "coverages": [
+    {
+      "event_id": "reko-diq-briefing-2026-12-21",
+      "article_id": "dawn-2052793",
+      "angle": "Le compte rendu détaille le déroulement de la conférence et les éléments que les responsables pakistanais ont présentés à l’appui de leurs accusations.",
+      "annotation_basis": "article_body"
+    },
+    {
+      "event_id": "reko-diq-briefing-2026-12-21",
+      "article_id": "the-statesman-1503677182",
+      "angle": "L’article ouvre sur le démenti de New Delhi et développe les critiques du ministère indien concernant la sécurité au Baloutchistan et le récit de la mort des otages.",
+      "annotation_basis": "article_body"
+    },
+    {
+      "event_id": "reko-diq-briefing-2026-12-21",
+      "article_id": "abc-news-107527212",
+      "angle": "La dépêche d’Associated Press publiée par ABC rapporte les accusations et le démenti, puis identifie la victime australienne et rappelle la nationalité des autres victimes.",
+      "annotation_basis": "article_body"
+    }
+  ]
+}
