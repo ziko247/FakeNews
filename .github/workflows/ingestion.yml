@@ -13,10 +13,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Tester l’importeur et l’API de catalogue
+      - name: Tester l’importeur, l’API de catalogue et le proxy du frontend
         run: |
           export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
           docker compose run --rm --build ingestion python -m unittest -v
           docker compose run --rm ingestion
-          docker compose up -d --build --wait catalog-api
+          docker compose up -d --build --wait frontend
           docker compose exec -T catalog-api python -m unittest -v
+          curl --fail --silent http://127.0.0.1:8080/ > /dev/null
+          curl --fail --silent http://127.0.0.1:8080/api/events > /dev/null

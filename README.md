@@ -77,6 +77,12 @@ docker compose exec -T catalog-api python -m unittest -v
 
 Pour arrêter les deux services en conservant les données, exécuter `docker compose stop catalog-api db`.
 
+## Interface web
+
+Après l’import du corpus, lancer `docker compose up -d --build --wait frontend` puis ouvrir [le fil d’actualité](http://localhost:8080). Docker démarre aussi l’API et la base. Le fil mène à une fiche partageable où chaque angle renvoie à sa publication. Les déclarations contestées indiquent qui les rapporte et la fiche signale les pays concernés dont la couverture manque dans le corpus.
+
+Si le port 8080 est occupé, définir `FRONTEND_PORT` dans `.env`. Pour arrêter la pile en conservant les données, exécuter `docker compose stop`.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -85,9 +91,11 @@ Pour arrêter les deux services en conservant les données, exécuter `docker co
 - [x] Corpus pilote Reko Diq constitué et vérifié.
 - [ ] Valider le corpus, les langues, les sources et les critères de réussite.
 - [x] Importer le corpus pilote dans PostgreSQL avec validation Pandera.
+- [x] Servir le fil et la fiche événement depuis PostgreSQL avec FastAPI.
+- [x] Afficher le fil et la fiche événement dans l’interface web.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.
 
 Le [corpus pilote](data/demo/events.json) relie la conférence de presse du 21 décembre 2026 sur Reko Diq à trois couvertures. Les angles et les déclarations attribuées sont des paraphrases annotées à partir des articles originaux. Les titres et les liens permettent de remonter aux publications. Le corpus contient un média pakistanais, un média indien et un média australien. La couverture par un média afghan reste à compléter.
 
-Le prochain incrément est l’interface qui affiche le fil et les fiches. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
+Le prochain incrément est la recherche locale par phrase. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).

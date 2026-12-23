@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light;
+  --canvas: #f7f5ef;
+  --paper: #fffefa;
+  --ink: #202a25;
+  --muted: #505d54;
+  --line: #d6dcd3;
+  --forest: #213c32;
+  --accent: #debb73;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+  line-height: 1.6;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; }
+a { color: var(--forest); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid #a05b12; outline-offset: 4px; }
+h1, h2, h3 { font-family: Georgia, serif; line-height: 1.12; text-wrap: balance; }
+h1, h2, h3, h4, p { margin: 0; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.65rem); letter-spacing: -.045em; font-weight: 500; }
+h2 { font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 500; }
+h3 { font-size: 1.35rem; }
+h4 { font-size: .95rem; }
+
+.frame { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+.skip-link { position: absolute; top: .5rem; left: .5rem; padding: .75rem; background: var(--paper); transform: translateY(-160%); }
+.skip-link:focus { transform: translateY(0); }
+.masthead { color: white; background: var(--forest); border-bottom: 4px solid var(--accent); }
+.masthead-inner { min-height: 4.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.masthead a { color: inherit; }
+.masthead a:focus-visible { outline-color: var(--accent); }
+.wordmark { text-decoration: none; font: 700 clamp(1.4rem, 5vw, 1.85rem) Georgia, serif; letter-spacing: -.045em; }
+.wordmark span { color: var(--accent); }
+.nav-link { display: inline-block; padding: .5rem 0; font-size: .9rem; text-decoration: none; }
+.nav-link:hover, .nav-link[aria-current] { text-decoration: underline; text-decoration-color: var(--accent); }
+
+main { padding-block: clamp(2rem, 6vw, 4.5rem) 4rem; }
+.feed-heading, .event-heading { padding-bottom: 2rem; border-bottom: 1px solid var(--line); }
+.event-heading h1 { max-width: 21ch; margin-top: .5rem; }
+.intro { max-width: 74ch; margin-top: 1rem; color: var(--muted); font-size: 1.1rem; }
+.meta { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.back-link { display: inline-block; margin-bottom: 1.25rem; font-size: .9rem; font-weight: 650; }
+.feed-list { list-style: none; padding: 0; margin: 0; }
+.feed-item { padding: 1.75rem 0; border-bottom: 1px solid var(--line); }
+.feed-item h2 { max-width: 36ch; margin-top: .45rem; }
+.feed-item a { text-decoration-color: #7a8f81; }
+.summary { margin-top: .6rem; max-width: 74ch; }
+.pagination { display: flex; flex-wrap: wrap; gap: 1.25rem; padding-top: 1.5rem; }
+.status, .notice { max-width: 76ch; margin: .75rem 0 1rem; padding: .75rem 1rem; border-left: 3px solid #9c6a31; background: #f5e9d6; }
+button { background: var(--forest); color: white; border: 0; padding: .6rem 1rem; cursor: pointer; }
+
+.coverage-section { margin-top: 2rem; }
+.section-title { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1rem; }
+.coverage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.coverage-card { display: flex; flex-direction: column; padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--forest); }
+.coverage-card:target { outline: 2px solid #9c6a31; outline-offset: 3px; }
+.coverage-card h3 { margin-top: .45rem; font-size: 1.6rem; }
+.angle { flex: 1; margin: .8rem 0 1rem; }
+.evidence { border-top: 1px solid var(--line); padding-top: .65rem; color: var(--muted); font-size: .8rem; }
+.source-link { align-self: flex-start; display: inline-block; padding: .5rem 0 .1rem; font-size: .9rem; font-weight: 650; }
+.comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2rem; margin-top: 2.5rem; }
+.comparison-section { border-top: 1px solid var(--line); padding-top: 1rem; }
+.comparison-section h2 { margin-bottom: .85rem; }
+.statement { margin-top: .75rem; padding-left: .75rem; border-left: 2px solid var(--line); }
+.references { display: flex; flex-wrap: wrap; gap: .3rem 1rem; list-style: none; padding: 0; margin: .3rem 0 .7rem; font-size: .85rem; }
