@@ -1,0 +1,125 @@
+from contextlib import contextmanager
+from datetime import date
+from typing import Annotated, Literal
+
+import psycopg
+from fastapi import FastAPI, HTTPException, Query
+from psycopg.rows import dict_row
+from pydantic import BaseModel
+
+
+class Location(BaseModel):
+    city: str
+    country_code: str
+
+
+class EventSummary(BaseModel):
+    id: str
+    title: str
+    date: date
+    location: Location
+    summary: str
+
+
+class EventPage(BaseModel):
+    events: list[EventSummary]
+    next_offset: int | None
+
+
+class Media(BaseModel):
+    id: str
+    name: str
+    country_code: str | None
+
+
+class Coverage(BaseModel):
+    article_id: str
+    title: str
+    url: str
+    publication_date: date
+    language: str
+    reporting_credit: str | None
+    media: Media
+    angle: str
+    annotation_basis: Literal["article_body", "excerpt", "title"]
+
+
+class SourcedSummary(BaseModel):
+    summary: str
+    article_ids: list[str]
+
+
+class Statement(SourcedSummary):
+    attributed_to: str
+
+
+class DisputedClaim(BaseModel):
+    topic: str
+    statements: list[Statement]
+
+
+class EventDetail(EventSummary):
+    concerned_country_codes: list[str]
+    missing_coverage_country_codes: list[str]
+    annotation_language: str
+    reported_in_common: list[SourcedSummary]
+    disputed_claims: list[DisputedClaim]
+    coverages: list[Coverage]
+
+
+app = FastAPI(title="FakeNews · Catalogue")
+
+
+@contextmanager
+def read_catalog():
+    try:
+        with psycopg.connect(row_factory=dict_row, connect_timeout=3) as connection:
+            # La fiche et ses couvertures doivent venir du même état du catalogue.
+            connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            yield connection
+    except (psycopg.OperationalError, psycopg.errors.UndefinedTable) as error:
+        raise HTTPException(status_code=503, detail="Catalogue temporairement indisponible.") from error
+
+
+@app.get("/events", response_model=EventPage)
+def list_events(limit: Annotated[int, Query(ge=1, le=100)] = 20,
+                offset: Annotated[int, Query(ge=0)] = 0):
+    with read_catalog() as connection:
+        rows = connection.execute("""
+            SELECT id, title, event_date AS date, summary,
+                   jsonb_build_object('city', city, 'country_code', country_code) AS location
+            FROM events
+            ORDER BY event_date DESC, id
+            LIMIT %s OFFSET %s
+        """, (limit + 1, offset)).fetchall()
+    return {"events": rows[:limit], "next_offset": offset + limit if len(rows) > limit else None}
+
+
+@app.get("/events/{event_id}", response_model=EventDetail)
+def get_event(event_id: str):
+    with read_catalog() as connection:
+        event = connection.execute("""
+            SELECT id, title, event_date AS date, summary, concerned_country_codes,
+                   jsonb_build_object('city', city, 'country_code', country_code) AS location,
+                   annotation_language, reported_in_common, disputed_claims
+            FROM events
+            WHERE id = %s
+        """, (event_id,)).fetchone()
+        if event is None:
+            raise HTTPException(status_code=404, detail="Événement introuvable.")
+
+        coverages = connection.execute("""
+            SELECT a.id AS article_id, a.title, a.url, a.publication_date, a.language, a.reporting_credit,
+                   jsonb_build_object('id', m.id, 'name', m.name, 'country_code', m.country_code) AS media,
+                   c.angle, c.annotation_basis
+            FROM coverages c
+            JOIN articles a ON a.id = c.article_id
+            JOIN media m ON m.id = a.media_id
+            WHERE c.event_id = %s
+            ORDER BY a.publication_date, a.id
+        """, (event_id,)).fetchall()
+
+    covered_countries = {coverage["media"]["country_code"] for coverage in coverages}
+    return dict(event, coverages=coverages, missing_coverage_country_codes=[
+        country for country in event["concerned_country_codes"] if country not in covered_countries
+    ])

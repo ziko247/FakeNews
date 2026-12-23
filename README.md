@@ -62,6 +62,21 @@ L’importeur valide les lignes avec Pandera et écrit l’événement, les méd
 
 Pour arrêter PostgreSQL en gardant le catalogue dans son volume Docker, exécuter `docker compose stop db`.
 
+## API du catalogue
+
+Après l’import du corpus, démarrer le service depuis la racine du dépôt.
+
+```powershell
+docker compose up -d --build --wait catalog-api
+Invoke-RestMethod http://localhost:8000/events
+Invoke-RestMethod http://localhost:8000/events/reko-diq-briefing-2026-12-21
+docker compose exec -T catalog-api python -m unittest -v
+```
+
+`GET /events` renvoie le fil par date décroissante avec `limit`, `offset` et `next_offset`. `GET /events/{event_id}` renvoie les angles, les articles d’origine, les déclarations attribuées et les pays concernés dont aucun média n’est présent dans le dossier. La [documentation interactive](http://localhost:8000/docs) décrit les réponses de l’API. Si le port 8000 est occupé, définir `CATALOG_API_PORT` dans `.env` et utiliser le port choisi dans les URL.
+
+Pour arrêter les deux services en conservant les données, exécuter `docker compose stop catalog-api db`.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -75,4 +90,4 @@ Pour arrêter PostgreSQL en gardant le catalogue dans son volume Docker, exécut
 
 Le [corpus pilote](data/demo/events.json) relie la conférence de presse du 21 décembre 2026 sur Reko Diq à trois couvertures. Les angles et les déclarations attribuées sont des paraphrases annotées à partir des articles originaux. Les titres et les liens permettent de remonter aux publications. Le corpus contient un média pakistanais, un média indien et un média australien. La couverture par un média afghan reste à compléter.
 
-Le prochain incrément est l’API de consultation du fil et des fiches. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
+Le prochain incrément est l’interface qui affiche le fil et les fiches. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
