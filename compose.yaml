@@ -27,6 +27,22 @@ services:
     volumes:
       - ./data/demo:/data:ro
 
+  search:
+    build: ./services/search
+    environment:
+      PGHOST: db
+      PGDATABASE: fakenews
+      PGUSER: fakenews
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   catalog-api:
     build: ./services/catalog-api
     environment:
@@ -37,6 +53,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      search:
+        condition: service_started
+        required: false
     ports:
       - "127.0.0.1:${CATALOG_API_PORT:-8000}:8000"
     healthcheck:

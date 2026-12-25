@@ -2,6 +2,7 @@ const page = document.querySelector("#page");
 const status = document.querySelector("#status");
 const params = new URLSearchParams(window.location.search);
 const eventId = params.get("event");
+const searchQuery = (params.get("q") ?? "").trim();
 const pageSize = 20;
 const requestedOffset = Number(params.get("offset"));
 const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0 ? requestedOffset : 0;
@@ -33,8 +34,14 @@ function feedUrl(start) {
 
 function eventUrl(id) {
   const query = new URLSearchParams({ event: id });
-  if (offset) query.set("offset", offset);
+  if (searchQuery) query.set("q", searchQuery);
+  else if (offset) query.set("offset", offset);
   return `/?${query}`;
+}
+
+function returnLink() {
+  const href = searchQuery ? `/?${new URLSearchParams({ q: searchQuery })}` : feedUrl(offset);
+  return link(searchQuery ? "← Retour aux résultats" : "← Retour au fil", href, "back-link");
 }
 
 function eventMeta(event) {
@@ -45,15 +52,41 @@ function eventMeta(event) {
   return meta;
 }
 
-function showFeed(feed) {
-  document.querySelector(".nav-link").setAttribute("aria-current", "page");
+function showFeedHeader() {
+  if (!searchQuery) document.querySelector(".nav-link").setAttribute("aria-current", "page");
   const header = element("header", undefined, "feed-heading");
   header.append(
     element("h1", "Actualités à comparer"),
     element("p", "Retrouvez les événements et découvrez comment différents médias les couvrent.", "intro"),
   );
-  page.append(header);
 
+  const form = element("form", undefined, "search-form");
+  form.action = "/";
+  form.setAttribute("role", "search");
+  const label = element("label", "Rechercher un événement");
+  label.htmlFor = "event-query";
+  const input = element("input");
+  input.id = "event-query";
+  input.name = "q";
+  input.type = "search";
+  input.maxLength = 250;
+  input.required = true;
+  input.value = searchQuery;
+  input.placeholder = "Par exemple, une phrase entendue au journal";
+  const fields = element("div", undefined, "search-fields");
+  const submit = element("button", "Rechercher");
+  submit.type = "submit";
+  fields.append(input, submit);
+  form.append(label, fields);
+  header.append(form);
+  page.append(header);
+}
+
+function showFeed(feed) {
+  if (searchQuery) {
+    document.title = "FakeNews · Résultats de recherche";
+    page.append(element("h2", "Résultats de recherche", "result-heading"));
+  }
   const list = element("ul", undefined, "feed-list");
   for (const event of feed.events) {
     const card = element("li", undefined, "feed-item");
@@ -63,9 +96,13 @@ function showFeed(feed) {
     list.append(card);
   }
   page.append(list);
-  if (!feed.events.length) page.append(element("p", "Aucun événement sur cette page.", "notice"));
+  if (!feed.events.length) {
+    const message = searchQuery ? "Aucun événement trouvé dans le corpus. Essaie avec d’autres mots-clés."
+      : "Aucun événement sur cette page.";
+    page.append(element("p", message, "notice"));
+  }
 
-  if (offset || feed.next_offset !== null) {
+  if (!searchQuery && (offset || feed.next_offset !== null)) {
     const pagination = element("nav", undefined, "pagination");
     pagination.setAttribute("aria-label", "Pages du fil");
     if (offset) pagination.append(link("Page précédente", feedUrl(Math.max(0, offset - pageSize))));
@@ -136,7 +173,7 @@ function showComparison(event) {
 function showEvent(event) {
   document.title = `${event.title} · FakeNews`;
   const header = element("header", undefined, "event-heading");
-  header.append(link("← Retour au fil", feedUrl(offset), "back-link"), eventMeta(event),
+  header.append(returnLink(), eventMeta(event),
     element("h1", event.title), element("p", event.summary, "intro"));
 
   const coverage = element("section", undefined, "coverage-section");
@@ -160,10 +197,19 @@ function showEvent(event) {
 }
 
 try {
-  const path = eventId ? `events/${encodeURIComponent(eventId)}` : `events?limit=${pageSize}&offset=${offset}`;
+  let path = `events?limit=${pageSize}&offset=${offset}`;
+  if (eventId) {
+    path = `events/${encodeURIComponent(eventId)}`;
+  } else {
+    showFeedHeader();
+    if (searchQuery) {
+      status.textContent = "Recherche en cours…";
+      path = `search?${new URLSearchParams({ q: searchQuery })}`;
+    }
+  }
   const response = await fetch(`/api/${path}`, { signal: AbortSignal.timeout(12000) });
   if (eventId && response.status === 404) {
-    page.append(element("h1", "Événement introuvable"), link("Retour au fil", feedUrl(offset), "back-link"));
+    page.append(element("h1", "Événement introuvable"), returnLink());
   } else {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
@@ -172,8 +218,12 @@ try {
   }
   status.hidden = true;
 } catch {
-  status.textContent = "Le catalogue est temporairement indisponible.";
+  const message = !eventId && searchQuery ? "La recherche est temporairement indisponible."
+    : "Le catalogue est temporairement indisponible.";
+  status.hidden = true;
+  const notice = element("p", message, "notice");
+  notice.setAttribute("role", "alert");
   const retry = element("button", "Réessayer");
   retry.addEventListener("click", () => window.location.reload());
-  page.replaceChildren(retry);
+  page.append(notice, retry);
 }

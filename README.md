@@ -83,6 +83,14 @@ Après l’import du corpus, lancer `docker compose up -d --build --wait fronten
 
 Si le port 8080 est occupé, définir `FRONTEND_PORT` dans `.env`. Pour arrêter la pile en conservant les données, exécuter `docker compose stop`.
 
+## Recherche locale
+
+Dans le fil, saisir « Le Pakistan accuse l’Inde après une attaque contre une mine » puis ouvrir la fiche Reko Diq. La requête « éclipse solaire au Brésil » sert à vérifier l’état sans résultat.
+
+`GET /search?q=…` interroge le service de recherche interne. Il compare les mots de la phrase au titre, au lieu et au résumé des événements avec la configuration française de PostgreSQL. Les candidats sont classés par pertinence et mènent aux fiches existantes. La recherche interroge le corpus local. Une panne du moteur affiche un message d’indisponibilité et le fil reste accessible. [Recherche textuelle PostgreSQL](https://www.postgresql.org/docs/17/textsearch-controls.html)
+
+Les tests Docker couvrent l’API et son accès via le proxy de l’interface. Le test du nouveau formulaire dans un navigateur reste à faire.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -93,9 +101,10 @@ Si le port 8080 est occupé, définir `FRONTEND_PORT` dans `.env`. Pour arrêter
 - [x] Importer le corpus pilote dans PostgreSQL avec validation Pandera.
 - [x] Servir le fil et la fiche événement depuis PostgreSQL avec FastAPI.
 - [x] Afficher le fil et la fiche événement dans l’interface web.
+- [x] Vérifier la recherche locale par phrase et l’accès à la fiche par l’API.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.
 
 Le [corpus pilote](data/demo/events.json) relie la conférence de presse du 21 décembre 2026 sur Reko Diq à trois couvertures. Les angles et les déclarations attribuées sont des paraphrases annotées à partir des articles originaux. Les titres et les liens permettent de remonter aux publications. Le corpus contient un média pakistanais, un média indien et un média australien. La couverture par un média afghan reste à compléter.
 
-Le prochain incrément est la recherche locale par phrase. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
+Le prochain incrément est la collecte périodique des articles avec Airflow, après vérification du formulaire de recherche dans le navigateur. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).

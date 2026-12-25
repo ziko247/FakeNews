@@ -1,6 +1,9 @@
 from contextlib import contextmanager
 from datetime import date
+from json import load
 from typing import Annotated, Literal
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
@@ -24,6 +27,10 @@ class EventSummary(BaseModel):
 class EventPage(BaseModel):
     events: list[EventSummary]
     next_offset: int | None
+
+
+class SearchResults(BaseModel):
+    events: list[EventSummary]
 
 
 class Media(BaseModel):
@@ -93,6 +100,31 @@ def list_events(limit: Annotated[int, Query(ge=1, le=100)] = 20,
             LIMIT %s OFFSET %s
         """, (limit + 1, offset)).fetchall()
     return {"events": rows[:limit], "next_offset": offset + limit if len(rows) > limit else None}
+
+
+@app.get("/search", response_model=SearchResults)
+def search_catalog(q: Annotated[str, Query(min_length=1, max_length=250)]):
+    query = q.strip()
+    if not query or "\x00" in query:
+        raise HTTPException(status_code=422, detail="Saisissez une phrase ou des mots-clés.")
+
+    try:
+        with urlopen(f"http://search:8000/search?{urlencode({'q': query})}", timeout=5) as response:
+            event_ids = [match["id"] for match in load(response)["matches"]]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise HTTPException(status_code=503, detail="Recherche temporairement indisponible.") from error
+
+    if not event_ids:
+        return {"events": []}
+    with read_catalog() as connection:
+        events = connection.execute("""
+            SELECT id, title, event_date AS date, summary,
+                   jsonb_build_object('city', city, 'country_code', country_code) AS location
+            FROM events
+            WHERE id = ANY(%s)
+            ORDER BY array_position(%s::text[], id)
+        """, (event_ids, event_ids)).fetchall()
+    return {"events": events}
 
 
 @app.get("/events/{event_id}", response_model=EventDetail)

@@ -22,3 +22,4 @@ jobs:
           docker compose exec -T catalog-api python -m unittest -v
           curl --fail --silent http://127.0.0.1:8080/ > /dev/null
           curl --fail --silent http://127.0.0.1:8080/api/events > /dev/null
+          curl --fail --silent 'http://127.0.0.1:8080/api/search?q=Reko%20Diq' > /dev/null
