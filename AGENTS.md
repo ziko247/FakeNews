@@ -16,6 +16,7 @@ FakeNews aide un lecteur à comparer la couverture médiatique d’un événemen
 - Utiliser **GitHub Actions** pour la CI/CD du dépôt. Exécuter les tests et les builds sur les pull requests, puis automatiser la livraison des images Docker.
 - Utiliser **Apache Airflow** pour planifier, suivre et relancer les lots d’ingestion. Le DAG appelle le code d’import, qui doit aussi pouvoir être exécuté et testé localement.
 - Utiliser **Pandera** pour valider les données tabulaires normalisées avant leur import. Prévoir un essai avec une colonne manquante ou un type de donnée invalide.
+- Utiliser **Evidently** pour comparer les distributions des langues et des pays des médias entre un corpus de référence et un lot récent.
 - Utiliser **Prometheus** pour collecter les métriques des services et **Grafana** pour les visualiser. Démontrer au minimum la latence de l’API, le taux d’erreur et la dernière collecte réussie.
 
 ## Travail par étapes

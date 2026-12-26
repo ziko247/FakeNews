@@ -1,0 +1,43 @@
+{
+  "provider": "manual_review",
+  "purpose": "coverage_discovery",
+  "cases": [
+    {
+      "id": "reko-diq-briefing-2026-12-21",
+      "country_code": "AF",
+      "status": "local_coverage_unconfirmed",
+      "results": [
+        {
+          "url": "https://amu.tv/259294/",
+          "source_name": "Amu TV",
+          "provider_source_country": "United States",
+          "source_country_evidence": "https://amu.tv/13233/",
+          "review_label": "same_episode"
+        },
+        {
+          "url": "https://apnews.com/article/b780a1e7b1c8938d926273cc7975b034",
+          "source_name": "Associated Press",
+          "review_label": "same_episode"
+        },
+        {
+          "url": "https://www.myjournalcourier.com/news/world/article/pakistan-says-investigation-links-india-and-22591968.php",
+          "source_name": "Jacksonville Journal-Courier",
+          "original_url": "https://apnews.com/article/b780a1e7b1c8938d926273cc7975b034",
+          "review_label": "same_episode"
+        },
+        {
+          "url": "https://tolonews.com/index.php/node/201901",
+          "source_name": "TOLOnews",
+          "review_label": "related_episode"
+        },
+        {
+          "url": "https://www.abc.net.au/news/2026-12-22/pakistan-mine-attack-investigation-india-afghanistan/107527212",
+          "source_name": "ABC News",
+          "provider_source_country": "Australia",
+          "original_url": "https://apnews.com/article/b780a1e7b1c8938d926273cc7975b034",
+          "review_label": "same_episode"
+        }
+      ]
+    }
+  ]
+}

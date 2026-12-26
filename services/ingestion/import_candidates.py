@@ -23,7 +23,7 @@ def is_article_url(value):
 TIMESTAMP = pa.Column(object, pa.Check(lambda value: isinstance(value, datetime), element_wise=True), nullable=True)
 OPTIONAL_TEXT = pa.Column(object, pa.Check(lambda value: isinstance(value, str), element_wise=True), nullable=True)
 CANDIDATE_SCHEMA = pa.DataFrameSchema({
-    "provider": pa.Column(object, pa.Check.isin(["event_registry", "gdelt_doc_2"])),
+    "provider": pa.Column(object, pa.Check.isin(["event_registry", "gdelt_doc_2", "manual_review"])),
     "event_key": pa.Column(object, pa.Check(lambda value: isinstance(value, str) and bool(value.strip()), element_wise=True)),
     "url": pa.Column(object, pa.Check(is_article_url, element_wise=True)),
     "article_uri": OPTIONAL_TEXT,
@@ -75,32 +75,41 @@ def event_registry_rows(batch):
         }
 
 
-def gdelt_benchmark_rows(batch):
+def discovery_rows(batch):
     for case in records(batch["cases"]):
         for result in records(case["results"]):
             label = result["review_label"]
             if label in {"topic_page", "related_episode"}:
                 continue
             if label not in {"same_episode", "candidate"}:
-                raise ValueError("Étiquette de contrôle inconnue dans le lot GDELT.")
+                raise ValueError("Étiquette de contrôle inconnue dans le lot de recherche.")
 
             country = result.get("provider_source_country")
             if country is not None and not isinstance(country, str):
-                raise ValueError("Le pays du média GDELT doit être du texte.")
+                raise ValueError("Le pays du média doit être du texte.")
+            original_url = result.get("original_url")
+            if original_url is not None and (not is_article_url(original_url) or original_url == result["url"]):
+                raise ValueError("Le lien de la dépêche doit être une autre URL d’article.")
             yield {
-                "provider": "gdelt_doc_2",
+                "provider": batch["provider"],
                 "event_key": case["id"],
                 "url": result["url"],
+                "title": result.get("title"),
+                "language": result.get("language"),
+                "source_name": result.get("source_name"),
                 "source_location": {"type": "country", "label": {"eng": country}} if country else None,
+                "published_at": timestamp(result.get("published_at")),
                 "observed_at": timestamp(result.get("seen_at")),
+                "is_duplicate": True if original_url else None,
+                "original_article_uri": original_url,
             }
 
 
 def normalize_batch(batch):
     if not isinstance(batch, dict):
         raise ValueError("Le lot doit être un objet JSON.")
-    if batch.get("provider") == "gdelt_doc_2" and batch.get("purpose") == "benchmark_metadata_only":
-        rows = list(gdelt_benchmark_rows(batch))
+    if batch.get("provider") in {"gdelt_doc_2", "manual_review"}:
+        rows = list(discovery_rows(batch))
     else:
         rows = list(event_registry_rows(batch))
 

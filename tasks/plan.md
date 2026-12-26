@@ -14,6 +14,7 @@ Event Registry → Collecte planifiée par Airflow → Validation Pandera
                                                 → Catalogue PostgreSQL
 Catalogue PostgreSQL → API de catalogue et service de recherche → Interface web
 Corpus et annotations → DVC → Évaluation de la recherche → MLflow
+Corpus de référence et lots récents → Rapport de dérive Evidently
 Services et collecte → Prometheus → Grafana
 GitHub Actions → Tests d’intégration → Construction et livraison des images Docker
 ```
@@ -33,7 +34,7 @@ GitHub Actions → Tests d’intégration → Construction et livraison des imag
 | Source et premier lot | 1 à 3 | Le connecteur est testé, la couverture réelle est mesurée et un lot candidat est rejouable avec Pandera et PostgreSQL. |
 | Publication des couvertures | 4 à 5 | Une fiche issue de la collecte apparaît dans l’interface avec des sources vérifiées et les lacunes visibles. |
 | Automatisation et suivi | 6 à 7 | Airflow produit des lots planifiés. Prometheus et Grafana montrent le délai depuis le dernier succès et les erreurs. |
-| Qualité de la recherche | 8 à 10 | DVC restaure le jeu annoté, MLflow compare les méthodes et une collecte ciblée est réutilisable après import. |
+| Qualité de la recherche | 8 à 10 | DVC restaure le jeu annoté, MLflow compare les méthodes, Evidently suit les changements de distribution et la collecte ciblée enrichit le catalogue. |
 | Livraison et soutenance | 11 à 12 | Les images sont publiées par GitHub Actions et le scénario complet est reproductible sous Docker. |
 
 ## Décisions à confirmer avec le premier lot

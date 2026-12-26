@@ -21,11 +21,14 @@ Tu entends à la télévision que deux pays donnent des versions différentes d�
 | Docker | Faire tourner les services ensemble pour le développement et la démonstration. |
 | DVC | Versionner le corpus de travail et les annotations servant à l’évaluation. |
 | MLflow | Comparer les méthodes de recherche et tracer les expériences. |
+| Evidently | Mesurer les écarts de distribution des langues et des pays des médias entre le corpus de référence et les collectes récentes. |
 | GitHub Actions (CI/CD) | Exécuter les tests à chaque pull request et automatiser la livraison des images Docker. |
 | Apache Airflow | Planifier et suivre le pipeline d’ingestion, de la collecte à l’import. |
 | Pandera | Vérifier les colonnes, les types et les valeurs des données tabulaires avant l’import. |
 | Prometheus | Collecter et stocker les métriques des services, comme la latence, le taux d’erreur et la fraîcheur du corpus. |
 | Grafana | Interroger Prometheus et afficher les métriques dans des tableaux de bord. |
+
+Docker, les microservices, Pandera et la CI GitHub Actions fonctionnent. Airflow est l’orchestrateur retenu. Les étapes d’intégration des autres outils et de livraison des images sont dans le [suivi des tâches](tasks/todo.md).
 
 ## Structure du dépôt
 
@@ -118,6 +121,19 @@ Le lot d’essai GDELT fournit cinq rattachements candidats. Pandera valide le l
 
 L’import accepte aussi le JSON de la commande Event Registry `--event-uri`. Utiliser `data/incoming/`, ignoré par Git, pour conserver les lots téléchargés localement.
 
+## Recherche de couvertures manquantes
+
+Après l’import du corpus pilote, lancer cette commande depuis la racine du dépôt.
+
+```powershell
+docker compose run --rm --build ingestion python find_coverage.py reko-diq-briefing-2026-12-21 "Reko Diq" AF Afghanistan
+docker compose run --rm ingestion python import_candidates.py /data/coverage_followup.json
+```
+
+La première commande vérifie si le pays du média est déjà représenté sur la fiche. Pour un pays manquant, elle demande à GDELT jusqu’à 20 liens autour de la date de l’événement et retourne un lot JSON. Une réponse vide indique l’absence de résultat dans cet index pour cette requête. Une erreur fournisseur interrompt la commande. Les résultats restent à vérifier pour le pays et l’épisode. [Documentation GDELT](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
+
+La seconde commande importe le [lot de suivi vérifié](data/demo/coverage_followup.json). Amu TV couvre la conférence du 21 décembre et indique être basé aux États-Unis. Le Jacksonville Journal-Courier et ABC News reprennent la même dépêche d’Associated Press. Le lot conserve le lien AP pour associer les reprises à cette dépêche. L’article TOLOnews concerne l’épisode précédent. La fiche garde la lacune pour un média établi en Afghanistan. [Amu TV](https://amu.tv/259294/) · [Siège d’Amu TV](https://amu.tv/13233/) · [Dépêche et reprises](data/demo/coverage_followup.json)
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -132,6 +148,7 @@ L’import accepte aussi le JSON de la commande Event Registry `--event-uri`. Ut
 - [x] Tester le connecteur Event Registry sur des réponses simulées.
 - [x] Comparer un lot GDELT réel aux publications de référence sur Reko Diq et le déraillement de Tokyo.
 - [x] Valider et rejouer l’import du lot candidat GDELT dans PostgreSQL avec Pandera.
+- [x] Rechercher par pays et importer le lot de suivi Reko Diq avec les liens de dépêche vérifiés.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.
