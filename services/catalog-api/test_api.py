@@ -20,7 +20,8 @@ class CatalogAPITest(unittest.TestCase):
         results = get_json(f"/search?{urlencode({'q': query})}")["events"]
         self.assertEqual([event["id"] for event in results], [PILOT])
         self.assertEqual(results[0]["location"]["city"], "Islamabad")
-        self.assertEqual(len(get_json(f"/events/{PILOT}")["coverages"]), 3)
+        event = get_json(f"/events/{results[0]['id']}")
+        self.assertIn("amu-259294", {item["article_id"] for item in event["coverages"]})
 
     def test_search_without_match(self):
         for query in ["éclipse solaire au Brésil", "une mine sur Mars", "le et ou"]:
@@ -36,8 +37,12 @@ class CatalogAPITest(unittest.TestCase):
         event = get_json(f"/events/{PILOT}")
         self.assertEqual(event["date"], "2026-12-21")
         self.assertEqual(event["missing_coverage_country_codes"], ["AF"])
-        self.assertEqual({item["media"]["country_code"] for item in event["coverages"]}, {"PK", "IN", "AU"})
-        self.assertEqual(len(event["coverages"]), 3)
+        self.assertEqual({item["media"]["country_code"] for item in event["coverages"]}, {"PK", "IN", "AU", "US"})
+        self.assertEqual(len(event["coverages"]), 4)
+        amu = next(item for item in event["coverages"] if item["article_id"] == "amu-259294")
+        self.assertEqual(amu["url"], "https://amu.tv/259294/")
+        self.assertEqual(amu["annotation_basis"], "article_body")
+        self.assertEqual(amu["reporting_credit"], "Setara Qudosi")
         self.assertTrue(all(item["url"].startswith("https://") and item["angle"] for item in event["coverages"]))
         article_ids = {item["article_id"] for item in event["coverages"]}
         statements = event["disputed_claims"][0]["statements"]

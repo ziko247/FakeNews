@@ -134,6 +134,16 @@ La première commande vérifie si le pays du média est déjà représenté sur 
 
 La seconde commande importe le [lot de suivi vérifié](data/demo/coverage_followup.json). Amu TV couvre la conférence du 21 décembre et indique être basé aux États-Unis. Le Jacksonville Journal-Courier et ABC News reprennent la même dépêche d’Associated Press. Le lot conserve le lien AP pour associer les reprises à cette dépêche. L’article TOLOnews concerne l’épisode précédent. La fiche garde la lacune pour un média établi en Afghanistan. [Amu TV](https://amu.tv/259294/) · [Siège d’Amu TV](https://amu.tv/13233/) · [Dépêche et reprises](data/demo/coverage_followup.json)
 
+## Publier une couverture relue
+
+Après l’import du corpus pilote et du lot de suivi, appliquer la [fiche de revue Amu TV](data/demo/approved_amu_coverage.json).
+
+```powershell
+docker compose run --rm --build ingestion python publish_coverage.py /data/approved_amu_coverage.json
+```
+
+La revue indique le média, l’article, l’événement, l’angle paraphrasé et la base de l’annotation. La commande vérifie les champs avec Pandera et exige un candidat importé pour cet événement et cette URL. Elle refuse une dépêche dont l’origine est déjà représentée sur la fiche lorsque le lot fournit ce lien. Après la publication, chercher `Reko Diq` dans le fil. La fiche contient quatre couvertures, dont Amu TV, et indique toujours la lacune pour un média établi en Afghanistan.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -149,6 +159,7 @@ La seconde commande importe le [lot de suivi vérifié](data/demo/coverage_follo
 - [x] Comparer un lot GDELT réel aux publications de référence sur Reko Diq et le déraillement de Tokyo.
 - [x] Valider et rejouer l’import du lot candidat GDELT dans PostgreSQL avec Pandera.
 - [x] Rechercher par pays et importer le lot de suivi Reko Diq avec les liens de dépêche vérifiés.
+- [x] Publier la couverture relue d’Amu TV et vérifier l’accès à la fiche depuis le fil et la recherche.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.

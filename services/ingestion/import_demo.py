@@ -106,23 +106,27 @@ def write_catalog(connection, language, tables):
                 annotation_language = excluded.annotation_language, reported_in_common = excluded.reported_in_common,
                 disputed_claims = excluded.disputed_claims
         """, events)
-        cursor.executemany("""
-            INSERT INTO media (id, name, country_code) VALUES (%(id)s, %(name)s, %(country_code)s)
-            ON CONFLICT (id) DO UPDATE SET name = excluded.name, country_code = excluded.country_code
-        """, tables["media"])
-        cursor.executemany("""
-            INSERT INTO articles (id, media_id, title, url, publication_date, language, reporting_credit)
-            VALUES (%(id)s, %(media_id)s, %(title)s, %(url)s, %(publication_date)s, %(language)s, %(reporting_credit)s)
-            ON CONFLICT (id) DO UPDATE SET media_id = excluded.media_id, title = excluded.title, url = excluded.url,
-                publication_date = excluded.publication_date, language = excluded.language,
-                reporting_credit = excluded.reporting_credit
-        """, tables["articles"])
-        cursor.executemany("""
-            INSERT INTO coverages (event_id, article_id, angle, annotation_basis)
-            VALUES (%(event_id)s, %(article_id)s, %(angle)s, %(annotation_basis)s)
-            ON CONFLICT (event_id, article_id) DO UPDATE SET angle = excluded.angle,
-                annotation_basis = excluded.annotation_basis
-        """, tables["coverages"])
+        write_coverages(cursor, tables)
+
+
+def write_coverages(cursor, tables):
+    cursor.executemany("""
+        INSERT INTO media (id, name, country_code) VALUES (%(id)s, %(name)s, %(country_code)s)
+        ON CONFLICT (id) DO UPDATE SET name = excluded.name, country_code = excluded.country_code
+    """, tables["media"])
+    cursor.executemany("""
+        INSERT INTO articles (id, media_id, title, url, publication_date, language, reporting_credit)
+        VALUES (%(id)s, %(media_id)s, %(title)s, %(url)s, %(publication_date)s, %(language)s, %(reporting_credit)s)
+        ON CONFLICT (id) DO UPDATE SET media_id = excluded.media_id, title = excluded.title, url = excluded.url,
+            publication_date = excluded.publication_date, language = excluded.language,
+            reporting_credit = excluded.reporting_credit
+    """, tables["articles"])
+    cursor.executemany("""
+        INSERT INTO coverages (event_id, article_id, angle, annotation_basis)
+        VALUES (%(event_id)s, %(article_id)s, %(angle)s, %(annotation_basis)s)
+        ON CONFLICT (event_id, article_id) DO UPDATE SET angle = excluded.angle,
+            annotation_basis = excluded.annotation_basis
+    """, tables["coverages"])
 
 
 def main():

@@ -10,6 +10,7 @@ import psycopg
 from find_coverage import find_coverage
 from import_candidates import import_batch, normalize_batch
 from import_demo import validate_corpus, write_catalog
+from publish_coverage import publish_coverage
 
 
 class FindCoverageTest(unittest.TestCase):
@@ -52,3 +53,31 @@ class FindCoverageTest(unittest.TestCase):
                 "https://apnews.com/article/b780a1e7b1c8938d926273cc7975b034": 3,
             })
             self.assertEqual(connection.execute("SELECT count(*) FROM coverages").fetchone(), (3,))
+
+    def test_publication_requires_candidate_and_rejects_known_reprints(self):
+        corpus = json.loads(Path("/data/events.json").read_text(encoding="utf-8"))
+        followup = json.loads(Path("/data/coverage_followup.json").read_text(encoding="utf-8"))
+        review = json.loads(Path("/data/approved_amu_coverage.json").read_text(encoding="utf-8"))
+        with psycopg.connect() as connection, connection.transaction(force_rollback=True):
+            connection.execute("CREATE SCHEMA publication_test")
+            connection.execute("SET LOCAL search_path TO publication_test")
+            write_catalog(connection, *validate_corpus(corpus))
+
+            with self.assertRaisesRegex(ValueError, "Aucun candidat importé"):
+                publish_coverage(connection, review)
+
+            import_batch(connection, followup)
+            publish_coverage(connection, review)
+            publish_coverage(connection, review)
+            self.assertEqual(connection.execute("SELECT count(*) FROM coverages").fetchone(), (4,))
+            self.assertEqual(connection.execute(
+                "SELECT country_code FROM media WHERE id = %s", (review["media"]["id"],)
+            ).fetchone(), ("US",))
+
+            original_url = next(item["url"] for item in followup["cases"][0]["results"]
+                                if item["source_name"] == "Associated Press")
+            review["article"].update(id="ap-briefing", url=original_url)
+            review["coverage"]["article_id"] = "ap-briefing"
+            with self.assertRaisesRegex(ValueError, "dépêche a déjà"):
+                publish_coverage(connection, review)
+            self.assertEqual(connection.execute("SELECT count(*) FROM coverages").fetchone(), (4,))

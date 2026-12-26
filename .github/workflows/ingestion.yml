@@ -18,6 +18,8 @@ jobs:
           export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
           docker compose run --rm --build ingestion python -m unittest -v
           docker compose run --rm ingestion
+          docker compose run --rm ingestion python import_candidates.py /data/coverage_followup.json
+          docker compose run --rm ingestion python publish_coverage.py /data/approved_amu_coverage.json
           docker compose up -d --build --wait frontend
           docker compose exec -T catalog-api python -m unittest -v
           curl --fail --silent http://127.0.0.1:8080/ > /dev/null

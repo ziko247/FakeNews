@@ -1,0 +1,23 @@
+{
+  "provider": "manual_review",
+  "media": {
+    "id": "amu-tv",
+    "name": "Amu TV",
+    "country_code": "US"
+  },
+  "article": {
+    "id": "amu-259294",
+    "media_id": "amu-tv",
+    "title": "Pakistan links Taliban, India to deadly Reko Diq attack",
+    "url": "https://amu.tv/259294/",
+    "publication_date": "2026-12-21",
+    "language": "en",
+    "reporting_credit": "Setara Qudosi"
+  },
+  "coverage": {
+    "event_id": "reko-diq-briefing-2026-12-21",
+    "article_id": "amu-259294",
+    "angle": "Amu TV revient sur la frappe pakistanaise au Nimroz et précise que le bilan annoncé par le porte-parole de l’armée pakistanaise reste sans vérification indépendante.",
+    "annotation_basis": "article_body"
+  }
+}
