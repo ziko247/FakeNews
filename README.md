@@ -91,6 +91,23 @@ Dans le fil, saisir « Le Pakistan accuse l’Inde après une attaque contre une
 
 Les tests Docker couvrent l’API et son accès via le proxy de l’interface. Le test du nouveau formulaire dans un navigateur reste à faire.
 
+## Essai du connecteur Event Registry
+
+Le connecteur permet de vérifier le regroupement des publications avant leur import. Il renvoie les métadonnées en JSON. Les commandes suivantes utilisent la configuration Docker du dépôt et une clé du [tableau de bord NewsAPI.ai](https://newsapi.ai/dashboard). La clé reste dans la session PowerShell pendant l’essai.
+
+```powershell
+$registrySecret = Read-Host "Clé NewsAPI.ai" -AsSecureString
+$env:NEWSAPI_AI_KEY = [System.Net.NetworkCredential]::new('', $registrySecret).Password
+docker compose run --rm --no-deps --build -e NEWSAPI_AI_KEY ingestion python event_registry.py --keyword "Reko Diq"
+$eventUri = Read-Host "URI de l’événement retenu"
+docker compose run --rm --no-deps -e NEWSAPI_AI_KEY ingestion python event_registry.py --event-uri $eventUri
+Remove-Item Env:NEWSAPI_AI_KEY
+```
+
+Choisir l’URI du groupe en comparant son titre et sa date avec la conférence de presse du 21 décembre. Consigner ensuite les publications trouvées et les pays des médias. L’option `--source-location` filtre les articles sur l’URI géographique du média. La réponse peut contenir d’autres pages, indiquées par `total_results`. [Détail d’un événement](https://newsapi.ai/documentation?tab=eventDetails)
+
+Les tests sur réponses simulées passent avec `docker compose run --rm --no-deps --build ingestion python -m unittest -v test_event_registry`. L’appel réel reste à vérifier avec une clé.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -102,9 +119,11 @@ Les tests Docker couvrent l’API et son accès via le proxy de l’interface. L
 - [x] Servir le fil et la fiche événement depuis PostgreSQL avec FastAPI.
 - [x] Afficher le fil et la fiche événement dans l’interface web.
 - [x] Vérifier la recherche locale par phrase et l’accès à la fiche par l’API.
+- [x] Tester le connecteur Event Registry sur des réponses simulées.
+- [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.
 
 Le [corpus pilote](data/demo/events.json) relie la conférence de presse du 21 décembre 2026 sur Reko Diq à trois couvertures. Les angles et les déclarations attribuées sont des paraphrases annotées à partir des articles originaux. Les titres et les liens permettent de remonter aux publications. Le corpus contient un média pakistanais, un média indien et un média australien. La couverture par un média afghan reste à compléter.
 
-Le prochain incrément est la collecte périodique des articles avec Airflow, après vérification du formulaire de recherche dans le navigateur. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
+Le [plan de développement](tasks/plan.md) et le [suivi des tâches](tasks/todo.md) couvrent la collecte, la recherche, l’évaluation et la livraison. La [fiche de conception technique](docs/FICHE_CONCEPTION_TECHNIQUE.md) décrit le périmètre proposé et les décisions ouvertes. Les consignes de travail sont dans [AGENTS.md](AGENTS.md).
