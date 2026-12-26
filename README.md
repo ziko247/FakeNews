@@ -108,6 +108,16 @@ Choisir l’URI du groupe en comparant son titre et sa date avec la conférence 
 
 Les tests sur réponses simulées passent avec `docker compose run --rm --no-deps --build ingestion python -m unittest -v test_event_registry`. L’appel réel reste à vérifier avec une clé.
 
+## Import des couvertures candidates
+
+```powershell
+docker compose run --rm --build ingestion python import_candidates.py /data/source_benchmark.json
+```
+
+Le lot d’essai GDELT fournit cinq rattachements candidats. Pandera valide le lot avant son écriture dans la table PostgreSQL `coverage_candidates`. Relancer le même fichier met à jour les lignes identifiées par le fournisseur, le groupe et l’URL. Un article reste candidat jusqu’à sa revue. Le fil et la recherche utilisent le catalogue publié.
+
+L’import accepte aussi le JSON de la commande Event Registry `--event-uri`. Utiliser `data/incoming/`, ignoré par Git, pour conserver les lots téléchargés localement.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -120,6 +130,8 @@ Les tests sur réponses simulées passent avec `docker compose run --rm --no-dep
 - [x] Afficher le fil et la fiche événement dans l’interface web.
 - [x] Vérifier la recherche locale par phrase et l’accès à la fiche par l’API.
 - [x] Tester le connecteur Event Registry sur des réponses simulées.
+- [x] Comparer un lot GDELT réel aux publications de référence sur Reko Diq et le déraillement de Tokyo.
+- [x] Valider et rejouer l’import du lot candidat GDELT dans PostgreSQL avec Pandera.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.

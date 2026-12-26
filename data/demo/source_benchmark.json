@@ -1,0 +1,104 @@
+{
+  "provider": "gdelt_doc_2",
+  "purpose": "benchmark_metadata_only",
+  "cases": [
+    {
+      "id": "reko-diq-briefing-2026-12-21",
+      "event_date": "2026-12-21",
+      "request_url": "https://api.gdeltproject.org/api/v2/doc/doc?query=%22Reko%20Diq%22&mode=artlist&format=json&maxrecords=35&startdatetime=20261220000000&enddatetime=20261226000000",
+      "http_status": "429_then_200",
+      "reference_urls": [
+        "https://www.dawn.com/news/2052793/reko-diq-attack-an-act-of-indian-transnational-terrorism-handled-from-afghan-soil-says-foreign-secretary",
+        "https://www.thestatesman.com/india/india-rejects-pakistans-allegations-over-reko-diq-mining-attack-raises-terror-links-1503677182.html",
+        "https://www.abc.net.au/news/2026-12-22/pakistan-mine-attack-investigation-india-afghanistan/107527212"
+      ],
+      "results": [
+        {
+          "url": "https://arynews.tv/tag/reko-diq",
+          "provider_source_country": "Pakistan",
+          "seen_at": "20261221T233000Z",
+          "review_label": "topic_page"
+        },
+        {
+          "url": "https://en.dailypakistan.com.pk/21-Dec-2026/no-one-behind-reko-diq-attack-will-be-spared-dg-ispr-vows-accountability",
+          "provider_source_country": "Pakistan",
+          "seen_at": "20261221T131500Z",
+          "review_label": "same_episode"
+        },
+        {
+          "url": "https://en.dailypakistan.com.pk/21-Dec-2026/dg-ispr-says-india-made-no-secret-of-its-designs-against-pakistan-during-reko-diq-briefing",
+          "provider_source_country": "Pakistan",
+          "seen_at": "20261221T131500Z",
+          "review_label": "related_episode"
+        },
+        {
+          "url": "https://www.illawarramercury.com.au/story/9413910/afghan-forces-carry-out-strikes-in-pakistan/",
+          "provider_source_country": "Australia",
+          "seen_at": "20261224T011500Z",
+          "review_label": "related_episode"
+        },
+        {
+          "url": "https://en.dailypakistan.com.pk/21-Dec-2026/pakistan-presents-intelligence-dossier-on-indias-role-in-the-reko-diq-attack-before-the-world",
+          "provider_source_country": "Pakistan",
+          "seen_at": "20261221T131500Z",
+          "review_label": "candidate"
+        },
+        {
+          "url": "https://dailyk2.com/pakistan-military-vows-accountability-for-reko-diq-attack-reaffirms-counterterrorism-resolve/",
+          "provider_source_country": "Pakistan",
+          "seen_at": "20261222T181500Z",
+          "review_label": "candidate"
+        },
+        {
+          "url": "https://www.oneindia.com/india/india-dismisses-pakistans-baseless-allegations-over-balochistan-attack-questions-islamabad-over-8296337.html",
+          "provider_source_country": "India",
+          "seen_at": "20261222T063000Z",
+          "review_label": "candidate"
+        },
+        {
+          "url": "https://en.dailypakistan.com.pk/24-Dec-2026/pakistan-rejects-indias-criticism-of-counterterrorism-strikes-in-afghanistan",
+          "provider_source_country": "Pakistan",
+          "seen_at": "20261224T160000Z",
+          "review_label": "related_episode"
+        },
+        {
+          "url": "https://www.jpost.com/middle-east/article-919192",
+          "provider_source_country": "Israel",
+          "seen_at": "20261224T011500Z",
+          "review_label": "related_episode"
+        },
+        {
+          "url": "https://www.thehindu.com/news/international/pakistan-rejects-afghan-talibans-frivolous-claim-of-airstrikes-in-khyber-pakhtunkhwa/article71854037.ece",
+          "provider_source_country": "India",
+          "seen_at": "20261224T164500Z",
+          "review_label": "related_episode"
+        },
+        {
+          "url": "https://www.business-standard.com/external-affairs-defence-security/news/india-rejects-pakistan-s-allegations-over-reko-diq-attack-as-baseless-126122200030_1.html",
+          "provider_source_country": "India",
+          "seen_at": "20261222T063000Z",
+          "review_label": "same_episode"
+        }
+      ]
+    },
+    {
+      "id": "tokyo-oshiage-derailment-2026-12-23",
+      "event_date": "2026-12-23",
+      "request_url": "https://api.gdeltproject.org/api/v2/doc/doc?query=(%22Oshiage%20Line%22%20OR%20%22Keisei%22)%20derailment&mode=artlist&format=json&maxrecords=35&startdatetime=20261222000000&enddatetime=20261226000000",
+      "http_status": "200",
+      "reference_urls": [
+        "https://www.ntv.co.jp/englishnews/articles/202193gtsyw5fsdui319.html",
+        "https://www.nippon.com/en/articles/-/59426",
+        "https://apnews.com/article/29daca18d9ffca2a9829b2743cac7e1d"
+      ],
+      "results": [
+        {
+          "url": "https://www.nikkei.com/article/DGXZQOUD256GL0V21C26A2000000/",
+          "provider_source_country": "Japan",
+          "seen_at": "20261225T101500Z",
+          "review_label": "related_episode"
+        }
+      ]
+    }
+  ]
+}

@@ -4,5 +4,6 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY import_demo.py schema.sql test_import_demo.py event_registry.py test_event_registry.py ./
+COPY import_candidates.py test_import_candidates.py ./
 
 CMD ["python", "import_demo.py", "/data/events.json"]

@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Lots récupérés localement auprès des fournisseurs
+/data/incoming/
+
 # Python
 .venv/
 __pycache__/

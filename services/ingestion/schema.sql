@@ -34,3 +34,20 @@ CREATE TABLE IF NOT EXISTS coverages (
     annotation_basis text NOT NULL CHECK (annotation_basis IN ('article_body', 'excerpt', 'title')),
     PRIMARY KEY (event_id, article_id)
 );
+
+CREATE TABLE IF NOT EXISTS coverage_candidates (
+    provider text NOT NULL,
+    event_key text NOT NULL,
+    url text NOT NULL,
+    article_uri text,
+    title text,
+    language text,
+    source_uri text,
+    source_name text,
+    source_location jsonb,
+    published_at timestamptz,
+    observed_at timestamptz,
+    is_duplicate boolean,
+    original_article_uri text,
+    PRIMARY KEY (provider, event_key, url)
+);

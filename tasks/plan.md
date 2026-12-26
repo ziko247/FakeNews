@@ -48,3 +48,16 @@ GitHub Actions → Tests d’intégration → Construction et livraison des imag
 ## Définition de fin du MVP
 
 Dans une pile Docker démarrée à partir du dépôt, une exécution Airflow ajoute des candidats vérifiables. Après validation, le même événement est accessible depuis le fil et la recherche par phrase. Chaque angle mène à sa source, les reprises d’agence sont identifiables et les lacunes sont visibles. Un échec de collecte laisse le catalogue consultable et apparaît dans Grafana. Le jeu d’évaluation est restaurable avec DVC, les résultats sont comparables dans MLflow et GitHub Actions automatise les tests et la livraison des images.
+
+## Premier essai de couverture
+
+Le [lot d’essai](../data/demo/source_benchmark.json) conserve les requêtes GDELT, les URL renvoyées, le pays déclaré par l’index et les contrôles par épisode. `seen_at` est l’horodatage fourni par GDELT. `candidate` désigne un article qui reste à relire. Les deux requêtes utilisent le mode `ArtList`, qui fournit des publications à examiner. [Documentation GDELT](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
+
+| Cas | Résultat observé |
+| --- | --- |
+| Conférence de presse Reko Diq du 21 décembre 2026 | Après un HTTP 429, la requête a renvoyé **11 liens et 0 des 3 URL de référence**. Daily Pakistan couvre la conférence publique et Business Standard reprend une dépêche ANI sur le démenti indien. Un autre article de Daily Pakistan couvre le briefing aux diplomates. Des reportages sur les frappes des jours suivants et une page thématique remontent aussi. [Conférence publique](https://en.dailypakistan.com.pk/21-Dec-2026/no-one-behind-reko-diq-attack-will-be-spared-dg-ispr-vows-accountability) · [Démenti indien](https://www.business-standard.com/external-affairs-defence-security/news/india-rejects-pakistan-s-allegations-over-reko-diq-attack-as-baseless-126122200030_1.html) · [Briefing aux diplomates](https://en.dailypakistan.com.pk/21-Dec-2026/dg-ispr-says-india-made-no-secret-of-its-designs-against-pakistan-during-reko-diq-briefing) |
+| Déraillement de la ligne Keisei Oshiage à Tokyo le 23 décembre 2026 | **1 lien et 0 des 3 URL de référence**. Le titre indexé par GDELT concerne les travaux de remise en service. Les reportages de Nippon TV, de Jiji Press via Nippon.com et d’AP servent de référence pour l’accident initial. [Nippon TV](https://www.ntv.co.jp/englishnews/articles/202193gtsyw5fsdui319.html) · [Jiji Press](https://www.nippon.com/en/articles/-/59426) · [Associated Press](https://apnews.com/article/29daca18d9ffca2a9829b2743cac7e1d) · [Suivi de l’opérateur Keisei](https://www.keisei.co.jp/cms/files/keisei/MASTER/0110/2IWrAqsY.pdf) |
+
+Amu TV a aussi couvert la conférence Reko Diq et rappelé la position de Kaboul. Sa rédaction vise un public afghan et son siège est aux États-Unis. Ce cas permet de tester la différence entre la localisation du média et l’angle de l’article. [Couverture Amu TV](https://amu.tv/259331/) · [Présentation du média](https://amu.tv/13233/)
+
+GDELT sert à découvrir des liens. Les résultats de cet essai exigent une validation de l’épisode et du média avant rattachement. La comparaison avec les groupes Event Registry et la mesure de leur coût restent ouvertes après le HTTP 401. Le lot GDELT donne des entrées réelles pour travailler sur l’import des candidats.
