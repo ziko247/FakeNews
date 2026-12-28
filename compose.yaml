@@ -16,7 +16,7 @@ services:
   ingestion:
     profiles: [tools]
     build: ./services/ingestion
-    environment:
+    environment: &catalog_db
       PGHOST: db
       PGDATABASE: fakenews
       PGUSER: fakenews
@@ -26,6 +26,33 @@ services:
         condition: service_healthy
     volumes:
       - ./data/demo:/data:ro
+
+  airflow:
+    profiles: [tools]
+    build:
+      context: ./services/ingestion
+      dockerfile: Dockerfile.airflow
+    command: standalone
+    environment:
+      <<: *catalog_db
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /dags
+      AIRFLOW__CORE__PARALLELISM: "1"
+      AIRFLOW__API__WORKERS: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - airflow_data:/opt/airflow
+      - ./infra/airflow/dags:/dags:ro
+      - ./data/demo:/data:ro
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   search:
     build: ./services/search
@@ -79,3 +106,4 @@ services:
 
 volumes:
   postgres_data:
+  airflow_data:

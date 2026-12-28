@@ -23,12 +23,12 @@ Tu entends à la télévision que deux pays donnent des versions différentes d�
 | MLflow | Comparer les méthodes de recherche et tracer les expériences. |
 | Evidently | Mesurer les écarts de distribution des langues et des pays des médias entre le corpus de référence et les collectes récentes. |
 | GitHub Actions (CI/CD) | Exécuter les tests à chaque pull request et automatiser la livraison des images Docker. |
-| Apache Airflow | Planifier et suivre le pipeline d’ingestion, de la collecte à l’import. |
+| Apache Airflow | Planifier, suivre et rejouer l’import du lot GDELT enregistré. |
 | Pandera | Vérifier les colonnes, les types et les valeurs des données tabulaires avant l’import. |
 | Prometheus | Collecter et stocker les métriques des services, comme la latence, le taux d’erreur et la fraîcheur du corpus. |
 | Grafana | Interroger Prometheus et afficher les métriques dans des tableaux de bord. |
 
-Docker, les microservices, Pandera et la CI GitHub Actions fonctionnent. Airflow est l’orchestrateur retenu. Les étapes d’intégration des autres outils et de livraison des images sont dans le [suivi des tâches](tasks/todo.md).
+Docker, les microservices, Pandera, Airflow et la CI GitHub Actions fonctionnent en démonstration. Les étapes restantes figurent dans le [suivi des tâches](tasks/todo.md).
 
 ## Structure du dépôt
 
@@ -43,6 +43,7 @@ FakeNews/
 │   └── demo/            # Corpus pilote annoté
 ├── evaluation/          # Évaluation de la recherche et suivi MLflow
 ├── infra/
+│   ├── airflow/dags/    # Import planifié des candidats
 │   └── monitoring/      # Configuration Prometheus et Grafana
 └── docs/                # Fiche de conception technique
 ```
@@ -121,6 +122,27 @@ Le lot d’essai GDELT fournit cinq rattachements candidats. Pandera valide le l
 
 L’import accepte aussi le JSON de la commande Event Registry `--event-uri`. Utiliser `data/incoming/`, ignoré par Git, pour conserver les lots téléchargés localement.
 
+## Piloter l’import avec Airflow
+
+Depuis la racine, avec le fichier `.env` créé plus haut, démarrer [Airflow local](http://localhost:8081). Le mode `standalone` conserve son historique et ses journaux dans le volume `airflow_data`.
+
+```powershell
+docker compose up -d --build --wait airflow
+docker compose exec -T airflow airflow dags unpause import_gdelt
+docker compose exec -T airflow airflow dags trigger import_gdelt
+docker compose exec -T airflow airflow dags list-runs import_gdelt -o plain
+```
+
+Dans PowerShell, afficher le mot de passe local du compte `admin` avec `docker compose exec -T airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated`. Garder ce résultat privé. Dans **Dags → import_gdelt**, ouvrir une exécution puis la tâche `importer` et ses journaux. Pour tester un échec, déclencher le DAG avec **Simuler un lot absent** activé.
+
+Le DAG rejoue `data/demo/source_benchmark.json` chaque jour à minuit UTC. L’activation peut lancer immédiatement la dernière échéance. Il appelle le même importeur Pandera que la commande autonome. Il ne contacte aucun fournisseur et ne publie aucune couverture. Pour arrêter Airflow seul, lancer `docker compose stop airflow`.
+
+**Contrôle effectué.** Une exécution planifiée et deux manuelles ont réussi. La requête suivante a renvoyé 5 lignes et 5 clés distinctes. Le lot absent a produit `failed` après une reprise à 10 secondes. La fiche Reko Diq restait accessible avec quatre couvertures et la lacune `AF`.
+
+```powershell
+docker compose exec -T db psql -U fakenews -c "SELECT count(*), count(DISTINCT (provider, event_key, url)) FROM coverage_candidates WHERE provider = 'gdelt_doc_2' AND event_key IN ('reko-diq-briefing-2026-12-21', 'tokyo-oshiage-derailment-2026-12-23')"
+```
+
 ## Recherche de couvertures manquantes
 
 Après l’import du corpus pilote, lancer cette commande depuis la racine du dépôt.
@@ -160,6 +182,8 @@ La revue indique le média, l’article, l’événement, l’angle paraphrasé 
 - [x] Valider et rejouer l’import du lot candidat GDELT dans PostgreSQL avec Pandera.
 - [x] Rechercher par pays et importer le lot de suivi Reko Diq avec les liens de dépêche vérifiés.
 - [x] Publier la couverture relue d’Amu TV et vérifier l’accès à la fiche depuis le fil et la recherche.
+- [x] Planifier et rejouer le lot enregistré avec Airflow, puis vérifier un échec sans interruption du catalogue.
+- [ ] Confirmer l’accès, le quota et le budget avant de planifier des appels fournisseur.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
 - [ ] Vérifier la démonstration locale avec les technologies imposées.
