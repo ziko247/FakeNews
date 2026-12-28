@@ -1,0 +1,12 @@
+stages:
+  corpus:
+    cmd: python build_corpus.py
+    deps:
+      - build_corpus.py
+      - references.json
+      - ../data/demo/events.json
+      - ../data/demo/approved_amu_coverage.json
+      - ../data/demo/coverage_followup.json
+      - ../data/demo/source_benchmark.json
+    outs:
+      - corpus.json

@@ -6,6 +6,9 @@
 # Lots récupérés localement auprès des fournisseurs
 /data/incoming/
 
+# Stockage DVC local, distinct du cache .dvc/cache
+/data/dvc-store/
+
 # Python
 .venv/
 __pycache__/

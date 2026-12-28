@@ -1,0 +1,39 @@
+{
+  "origin": "Épisodes décrits dans tasks/plan.md et data/demo/source_benchmark.json. Requêtes de démonstration rédigées pour ce jeu, sans journaux utilisateurs.",
+  "evaluation_only": [
+    {
+      "id": "reko-diq-diplomates",
+      "title": "Reko Diq, briefing du Pakistan aux diplomates",
+      "summary": "Les autorités pakistanaises présentent leur position sur l’attaque de la mine de Reko Diq aux représentants diplomatiques.",
+      "annotation_basis": "url",
+      "reference_urls": ["https://en.dailypakistan.com.pk/21-Dec-2026/dg-ispr-says-india-made-no-secret-of-its-designs-against-pakistan-during-reko-diq-briefing"]
+    },
+    {
+      "id": "tokyo-oshiage-derailment-2026-12-23",
+      "title": "Déraillement sur la ligne Keisei Oshiage à Tokyo",
+      "summary": "Un train déraille à Tokyo le 23 décembre 2026 sur la ligne Oshiage de la compagnie Keisei.",
+      "annotation_basis": "reference_urls"
+    },
+    {
+      "id": "tokyo-oshiage-travaux",
+      "title": "Tokyo, travaux de remise en service sur la ligne Oshiage",
+      "summary": "Les travaux concernent le rétablissement du trafic ferroviaire après le déraillement sur la ligne Keisei Oshiage.",
+      "annotation_basis": "indexed_title",
+      "reference_urls": ["https://www.nikkei.com/article/DGXZQOUD256GL0V21C26A2000000/"]
+    }
+  ],
+  "queries": [
+    {"language": "fr", "text": "Quelle enquête le Pakistan a-t-il présentée à la presse à Islamabad ?", "expected_ids": ["reko-diq-briefing-2026-12-21"]},
+    {"language": "en", "text": "Press conference on the Reko Diq mine investigation", "expected_ids": ["reko-diq-briefing-2026-12-21"]},
+    {"language": "ar", "text": "مؤتمر صحفي في إسلام آباد حول التحقيق في الهجوم على المنجم", "expected_ids": ["reko-diq-briefing-2026-12-21"]},
+    {"language": "fr", "text": "Que dit le Pakistan aux diplomates sur la mine de Reko Diq ?", "expected_ids": ["reko-diq-diplomates"]},
+    {"language": "fr", "text": "Accident de train à Tokyo le 23 décembre", "expected_ids": ["tokyo-oshiage-derailment-2026-12-23"]},
+    {"language": "en", "text": "Tokyo train derailment on the Keisei Oshiage line", "expected_ids": ["tokyo-oshiage-derailment-2026-12-23"]},
+    {"language": "ar", "text": "خروج قطار عن السكة في طوكيو", "expected_ids": ["tokyo-oshiage-derailment-2026-12-23"]},
+    {"language": "fr", "text": "Travaux pour rétablir le trafic sur la ligne Oshiage", "expected_ids": ["tokyo-oshiage-travaux"]},
+    {"language": "fr", "text": "Briefing sur Reko Diq", "expected_ids": ["reko-diq-briefing-2026-12-21", "reko-diq-diplomates"]},
+    {"language": "en", "text": "Keisei Oshiage line news", "expected_ids": ["tokyo-oshiage-derailment-2026-12-23", "tokyo-oshiage-travaux"]},
+    {"language": "fr", "text": "Éruption volcanique en Islande", "expected_ids": []},
+    {"language": "en", "text": "New metro line opens in Paris", "expected_ids": []}
+  ]
+}

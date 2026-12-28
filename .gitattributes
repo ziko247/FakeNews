@@ -1,0 +1,5 @@
+# DVC compare les octets de chaque entrée, y compris les fins de ligne.
+data/demo/*.json text eol=lf
+evaluation/*.json text eol=lf
+evaluation/*.py text eol=lf
+evaluation/dvc.* text eol=lf

@@ -41,14 +41,12 @@ FakeNews/
 ├── frontend/            # Interface web
 ├── data/
 │   └── demo/            # Corpus pilote annoté
-├── evaluation/          # Évaluation de la recherche et suivi MLflow
+├── evaluation/          # Références et pipeline DVC du corpus d’évaluation
 ├── infra/
 │   ├── airflow/dags/    # Import planifié des candidats
 │   └── monitoring/      # Configuration Prometheus et Grafana
 └── docs/                # Fiche de conception technique
 ```
-
-Les dossiers réservés aux prochaines étapes contiennent un `.gitkeep` pour conserver l’arborescence dans Git. Le versionnement DVC est prévu pour les données et les annotations d’évaluation.
 
 ## Import local du corpus
 
@@ -185,6 +183,29 @@ docker compose run --rm --build ingestion python publish_coverage.py /data/appro
 
 La revue indique le média, l’article, l’événement, l’angle paraphrasé et la base de l’annotation. La commande vérifie les champs avec Pandera et exige un candidat importé pour cet événement et cette URL. Elle refuse une dépêche dont l’origine est déjà représentée sur la fiche lorsque le lot fournit ce lien. Après la publication, chercher `Reko Diq` dans le fil. La fiche contient quatre couvertures, dont Amu TV, et indique toujours la lacune pour un média établi en Afghanistan.
 
+## Restaurer le corpus avec DVC
+
+Le [pipeline DVC](evaluation/dvc.yaml) produit `evaluation/corpus.json` sans modifier PostgreSQL. Il réunit la fiche Reko Diq et ses quatre couvertures relues, dont la reprise AP, avec trois épisodes réservés à l’évaluation (`evaluation_only`). Le briefing aux diplomates, le déraillement de Tokyo et les travaux sur la ligne reprennent les [repères du plan](tasks/plan.md#premier-essai-de-couverture). Leurs liens restent séparés des couvertures publiées.
+
+Les [12 requêtes de démonstration](evaluation/references.json) sont rédigées en français, anglais et arabe. `expected_ids` contient les épisodes pertinents, plusieurs en cas d’ambiguïté et aucun pour une requête hors corpus. Ce petit jeu sert à vérifier le protocole d’évaluation.
+
+Depuis la racine, avec `uv`, reconstruire le fichier au premier clonage et enregistrer une copie locale.
+
+```powershell
+uvx --python 3.12 dvc==3.66.1 repro evaluation/dvc.yaml
+uvx --python 3.12 dvc==3.66.1 push
+```
+
+Pour restaurer la version identifiée par [dvc.lock](evaluation/dvc.lock) quand le stockage local est disponible, puis la contrôler, exécuter les commandes suivantes.
+
+```powershell
+uvx --python 3.12 dvc==3.66.1 pull evaluation/dvc.yaml
+uvx --python 3.12 dvc==3.66.1 status -c
+uv run --python 3.12 python -m unittest discover -s evaluation -v
+```
+
+**Vérifié sous Windows.** La restauration sans cache et la reconstruction sans stockage ont produit le même SHA-256 dans deux dossiers distincts. Les trois tests vérifient les références, les requêtes et le rejet des doublons de dépêche. Le stockage `data/dvc-store/` reste sur cette machine, hors Git. Sur une autre machine, utiliser `repro` avec les entrées Git de la version voulue.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -203,6 +224,7 @@ La revue indique le média, l’article, l’événement, l’angle paraphrasé 
 - [x] Publier la couverture relue d’Amu TV et vérifier l’accès à la fiche depuis le fil et la recherche.
 - [x] Planifier et rejouer le lot enregistré avec Airflow, puis vérifier un échec sans interruption du catalogue.
 - [x] Vérifier dans Prometheus et Grafana la latence p95, les erreurs 5xx, l’état du lot et la date du dernier import réussi.
+- [x] Versionner et restaurer avec DVC le jeu d’évaluation et les requêtes de référence.
 - [ ] Confirmer l’accès, le quota et le budget avant de planifier des appels fournisseur.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
