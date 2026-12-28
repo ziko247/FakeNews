@@ -25,10 +25,10 @@ Tu entends à la télévision que deux pays donnent des versions différentes d�
 | GitHub Actions (CI/CD) | Exécuter les tests à chaque pull request et automatiser la livraison des images Docker. |
 | Apache Airflow | Planifier, suivre et rejouer l’import du lot GDELT enregistré. |
 | Pandera | Vérifier les colonnes, les types et les valeurs des données tabulaires avant l’import. |
-| Prometheus | Collecter et stocker les métriques des services, comme la latence, le taux d’erreur et la fraîcheur du corpus. |
-| Grafana | Interroger Prometheus et afficher les métriques dans des tableaux de bord. |
+| Prometheus | Mesurer la latence et les erreurs des API, puis lire le résultat des imports Airflow via Pushgateway. |
+| Grafana | Afficher les métriques sur le tableau FakeNews. |
 
-Docker, les microservices, Pandera, Airflow et la CI GitHub Actions fonctionnent en démonstration. Les étapes restantes figurent dans le [suivi des tâches](tasks/todo.md).
+Les étapes vérifiées et les essais restants figurent dans le [suivi des tâches](tasks/todo.md).
 
 ## Structure du dépôt
 
@@ -143,6 +143,25 @@ Le DAG rejoue `data/demo/source_benchmark.json` chaque jour à minuit UTC. L’a
 docker compose exec -T db psql -U fakenews -c "SELECT count(*), count(DISTINCT (provider, event_key, url)) FROM coverage_candidates WHERE provider = 'gdelt_doc_2' AND event_key IN ('reko-diq-briefing-2026-12-21', 'tokyo-oshiage-derailment-2026-12-23')"
 ```
 
+## Suivre les services avec Grafana
+
+Après l’import du corpus, démarrer la pile et déclencher un import depuis PowerShell. Activer le DAG au premier démarrage comme indiqué plus haut.
+
+```powershell
+docker compose up -d --build --wait frontend airflow grafana
+docker compose exec -T airflow airflow dags trigger import_gdelt
+docker compose exec -T catalog-api python -m unittest -v
+```
+
+Ouvrir [le tableau FakeNews](http://localhost:3000/d/fakenews/fakenews) en lecture seule, sans connexion. [Prometheus](http://localhost:9090/targets) interroge le catalogue, la recherche et Pushgateway toutes les 5 secondes. Les ports locaux sont réglables avec `GRAFANA_PORT` et `PROMETHEUS_PORT`.
+
+- **Latence p95 et taux de réponses 5xx** par service sur 5 minutes. Sans trafic, les courbes peuvent être vides. Ouvrir le fil et lancer quelques recherches entre deux relevés. Les sondes Docker et les lectures de `/metrics` sont exclues.
+- **État et dernier succès** du DAG sur fichier enregistré. Pushgateway conserve ces valeurs entre deux exécutions. La date mesure le dernier import Airflow réussi, pas la fraîcheur des articles. La commande autonome ne la modifie pas.
+
+**Essai réalisé.** Après un succès, déclencher **Simuler un lot absent** dans Airflow. Après la reprise, `fakenews_import_success` passe de 1 à 0 dans Prometheus. Grafana affiche « Échec » et conserve la date précédente. Relancer le lot valide rétablit « Réussi ». Un arrêt temporaire de `search` a aussi provoqué deux réponses 503 sur `/search` visibles dans le taux d’erreur. La fiche est restée disponible.
+
+Pour arrêter tous les services, y compris le profil de démonstration, utiliser `docker compose --profile tools stop`.
+
 ## Recherche de couvertures manquantes
 
 Après l’import du corpus pilote, lancer cette commande depuis la racine du dépôt.
@@ -183,6 +202,7 @@ La revue indique le média, l’article, l’événement, l’angle paraphrasé 
 - [x] Rechercher par pays et importer le lot de suivi Reko Diq avec les liens de dépêche vérifiés.
 - [x] Publier la couverture relue d’Amu TV et vérifier l’accès à la fiche depuis le fil et la recherche.
 - [x] Planifier et rejouer le lot enregistré avec Airflow, puis vérifier un échec sans interruption du catalogue.
+- [x] Vérifier dans Prometheus et Grafana la latence p95, les erreurs 5xx, l’état du lot et la date du dernier import réussi.
 - [ ] Confirmer l’accès, le quota et le budget avant de planifier des appels fournisseur.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.

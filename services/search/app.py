@@ -2,10 +2,12 @@ from typing import Annotated
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
+from prometheus_fastapi_instrumentator import Instrumentator
 from psycopg.rows import dict_row
 
 
 app = FastAPI(title="FakeNews · Recherche")
+Instrumentator(excluded_handlers=["/metrics", "/openapi.json"]).instrument(app).expose(app, include_in_schema=False)
 
 SEARCH_EVENTS = """
     WITH query AS (

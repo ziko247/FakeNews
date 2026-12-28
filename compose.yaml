@@ -40,6 +40,8 @@ services:
       AIRFLOW__CORE__PARALLELISM: "1"
       AIRFLOW__API__WORKERS: "1"
     depends_on:
+      pushgateway:
+        condition: service_started
       db:
         condition: service_healthy
     volumes:
@@ -53,6 +55,38 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+
+  pushgateway:
+    profiles: [tools]
+    image: prom/pushgateway:v1.11.2
+    command: ["--persistence.file=/pushgateway/metrics", "--persistence.interval=5s"]
+    volumes:
+      - push_data:/pushgateway
+
+  prometheus:
+    profiles: [tools]
+    image: prom/prometheus:v3.5.1
+    depends_on: [catalog-api, pushgateway]
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    profiles: [tools]
+    image: grafana/grafana:12.3.3
+    depends_on: [prometheus]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/fakenews.json
+    volumes:
+      - ./infra/monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/dashboards:/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
 
   search:
     build: ./services/search
@@ -107,3 +141,5 @@ services:
 volumes:
   postgres_data:
   airflow_data:
+  push_data:
+  prometheus_data:

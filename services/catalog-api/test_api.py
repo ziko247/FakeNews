@@ -15,6 +15,15 @@ def get_json(path):
 
 
 class CatalogAPITest(unittest.TestCase):
+    def test_metrics_group_event_ids(self):
+        get_json(f"/events/{PILOT}")
+        with urlopen(BASE_URL + "/metrics", timeout=5) as response:
+            metrics = response.read().decode()
+        self.assertIn('handler="/events/{event_id}"', metrics)
+        self.assertIn("http_request_duration_highr_seconds_bucket", metrics)
+        self.assertNotIn(PILOT, metrics)
+        self.assertNotIn('handler="/openapi.json"', metrics)
+
     def test_search_returns_shared_event(self):
         query = "Le Pakistan accuse l’Inde après une attaque contre une mine"
         results = get_json(f"/search?{urlencode({'q': query})}")["events"]

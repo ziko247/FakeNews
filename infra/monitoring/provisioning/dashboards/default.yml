@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: FakeNews
+    type: file
+    updateIntervalSeconds: 15
+    options:
+      path: /dashboards

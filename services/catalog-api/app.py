@@ -7,6 +7,7 @@ from urllib.request import urlopen
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
+from prometheus_fastapi_instrumentator import Instrumentator
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
@@ -75,6 +76,7 @@ class EventDetail(EventSummary):
 
 
 app = FastAPI(title="FakeNews · Catalogue")
+Instrumentator(excluded_handlers=["/metrics", "/openapi.json"]).instrument(app).expose(app, include_in_schema=False)
 
 
 @contextmanager
