@@ -9,23 +9,24 @@ REVISION = "ccc66d3bcd826f577e26b9a4072cc5fe3a7ad6a3"
 WEIGHTS = "onnx/model_qint8_avx512_vnni.onnx"
 
 
-def encode(texts):
-    tokenizer = Tokenizer.from_file(hf_hub_download(MODEL, "tokenizer.json", revision=REVISION))
-    tokenizer.enable_padding(pad_id=tokenizer.token_to_id("<pad>"), pad_token="<pad>")
-    tokenizer.enable_truncation(max_length=512)
+def encode(model, tokenizer, texts):
     batch = tokenizer.encode_batch(texts)
     ids = np.array([item.ids for item in batch], dtype=np.int64)
     mask = np.array([item.attention_mask for item in batch], dtype=np.int64)
-    model = ort.InferenceSession(hf_hub_download(MODEL, WEIGHTS, revision=REVISION),
-                                 providers=["CPUExecutionProvider"])
     hidden, = model.run(None, {"input_ids": ids, "attention_mask": mask, "token_type_ids": np.zeros_like(ids)})
     pooled = (hidden * mask[:, :, None]).sum(axis=1) / mask.sum(axis=1, keepdims=True)
     return pooled / np.linalg.norm(pooled, axis=1, keepdims=True)
 
 
 def rank(corpus):
+    tokenizer = Tokenizer.from_file(hf_hub_download(MODEL, "onnx/tokenizer.json", revision=REVISION))
+    tokenizer.enable_padding(pad_id=tokenizer.token_to_id("<pad>"), pad_token="<pad>")
+    tokenizer.enable_truncation(max_length=512)
+    model = ort.InferenceSession(hf_hub_download(MODEL, WEIGHTS, revision=REVISION),
+                                 providers=["CPUExecutionProvider"])
+
     # Réglage sur deux événements fictifs, deux reformulations et deux sujets absents.
-    calibration = encode([
+    calibration = encode(model, tokenizer, [
         "passage: Une bibliothèque municipale ouvre à Tanger dans le quartier du port.",
         "passage: Une compétition de natation se déroule à Lyon dans une piscine couverte.",
         "query: Où ouvre la nouvelle bibliothèque de Tanger ?",
@@ -39,7 +40,7 @@ def rank(corpus):
     events = corpus["events"]
     passages = ["passage: " + " ".join([e["title"], e.get("location", {}).get("city", ""), e["summary"]])
                 for e in events]
-    vectors = encode(passages + ["query: " + q["text"] for q in corpus["queries"]])
+    vectors = encode(model, tokenizer, passages + ["query: " + q["text"] for q in corpus["queries"]])
     similarities = vectors[len(events):] @ vectors[:len(events)].T
     results = [[(events[i]["id"], float(row[i])) for i in np.argsort(-row)[:3] if row[i] >= threshold]
                for row in similarities]

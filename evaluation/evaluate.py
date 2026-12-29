@@ -43,7 +43,15 @@ def drift_report(corpus):
     report = Report([DataDriftPreset(method="jensenshannon", threshold=0.1)])
     snapshot = report.run(current_data=Dataset.from_pandas(current, data_definition=definition),
                           reference_data=Dataset.from_pandas(reference, data_definition=definition))
-    snapshot.save_html(str(HERE / "drift.html"))
+    heading = (
+        '<header lang="fr" style="font:16px sans-serif;padding:16px">'
+        '<h1>FakeNews · Langues et pays des médias</h1>'
+        '<p>Le rapport compare les 4 articles de la fiche Reko Diq à 4 observations simulées.</p>'
+        '<p>Distance de Jensen-Shannon, seuil de démonstration de 0,1. '
+        'Ce test ne mesure aucune évolution réelle de la presse.</p></header>'
+    )
+    html = snapshot.get_html_str(as_iframe=False)
+    (HERE / "drift.html").write_text(html.replace("<body>", "<body>" + heading, 1), encoding="utf-8")
     return snapshot.dict()
 
 
@@ -59,7 +67,9 @@ def main():
          (HERE / "postgres_rank.py").read_text(encoding="utf-8")], input=data))
     semantic, threshold = embeddings.rank(corpus)
     drift = drift_report(corpus)
-    print(drift["metrics"])
+    for metric in drift["metrics"]:
+        if "column" in metric["config"]:
+            print("Lot simulé", metric["config"]["column"], round(metric["value"], 3))
 
     mlflow.set_tracking_uri("sqlite:///evaluation/mlflow.db")
     mlflow.set_experiment("FakeNews")
@@ -81,6 +91,7 @@ def main():
             if name == "PostgreSQL":
                 mlflow.log_text(postgres["sql"], "source/search.sql")
             mlflow.log_dict(drift, "drift_simulated.json")
+            mlflow.log_artifact(str(HERE / "drift.html"))
             print(name, run.info.run_id, metrics, params)
 
 

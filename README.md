@@ -21,7 +21,7 @@ Tu entends à la télévision que deux pays donnent des versions différentes d�
 | Docker | Faire tourner les services ensemble pour le développement et la démonstration. |
 | DVC | Versionner le corpus de travail et les annotations servant à l’évaluation. |
 | MLflow | Comparer les méthodes de recherche et tracer les expériences. |
-| Evidently | Mesurer les écarts de distribution des langues et des pays des médias entre le corpus de référence et les collectes récentes. |
+| Evidently | Comparer les langues et les pays des médias du corpus avec un lot de test simulé. |
 | GitHub Actions (CI/CD) | Exécuter les tests à chaque pull request et automatiser la livraison des images Docker. |
 | Apache Airflow | Planifier, suivre et rejouer l’import du lot GDELT enregistré. |
 | Pandera | Vérifier les colonnes, les types et les valeurs des données tabulaires avant l’import. |
@@ -41,7 +41,7 @@ FakeNews/
 ├── frontend/            # Interface web
 ├── data/
 │   └── demo/            # Corpus pilote annoté
-├── evaluation/          # Références et pipeline DVC du corpus d’évaluation
+├── evaluation/          # Corpus DVC, comparaison MLflow et rapport Evidently
 ├── infra/
 │   ├── airflow/dags/    # Import planifié des candidats
 │   └── monitoring/      # Configuration Prometheus et Grafana
@@ -206,6 +206,37 @@ uv run --python 3.12 python -m unittest discover -s evaluation -v
 
 **Vérifié sous Windows.** La restauration sans cache et la reconstruction sans stockage ont produit le même SHA-256 dans deux dossiers distincts. Les trois tests vérifient les références, les requêtes et le rejet des doublons de dépêche. Le stockage `data/dvc-store/` reste sur cette machine, hors Git. Sur une autre machine, utiliser `repro` avec les entrées Git de la version voulue.
 
+## Comparer les recherches avec MLflow et Evidently
+
+Après restauration du corpus DVC, lancer ces commandes PowerShell depuis la racine. Les essais utilisent les conteneurs existants `db` et `search`. Pour leur première création, utiliser `docker compose up -d --build --wait search` à la place de `start`. MLflow et Evidently tournent dans Python sur la machine.
+
+```powershell
+if (-not (Test-Path .venv)) { uv venv --python 3.12 .venv }
+uv pip install -r evaluation/requirements.txt
+docker compose start db search
+.\.venv\Scripts\python.exe evaluation/evaluate.py
+.\.venv\Scripts\python.exe evaluation/check_evaluation.py -v
+```
+
+Le premier lancement peut télécharger [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) et son tokenizer. Essai effectué sur CPU avec les fichiers ONNX en cache. PostgreSQL exécute le SQL du service sur une table temporaire. Les deux méthodes utilisent les quatre événements du même [instantané DVC](evaluation/dvc.lock). Le seuil cosinus E5 de 0,8425 a été réglé sur deux événements fictifs séparés.
+
+| Méthode | Rappel moyen à 3 | Premier résultat pertinent | Faux résultats hors corpus |
+| --- | ---: | ---: | ---: |
+| PostgreSQL français | 70 % | 7/10 | 0/2 |
+| E5 multilingue | 60 % | 7/10 | 0/2 |
+
+Le rappel mesure la part des épisodes attendus retrouvés dans les trois premiers résultats, en moyenne sur dix requêtes. E5 retrouve un seul des deux épisodes attendus pour chaque requête ambiguë. Les deux méthodes manquent les deux requêtes en arabe. Le jeu est trop petit pour généraliser. La recherche publique conserve PostgreSQL.
+
+Ouvrir `evaluation/drift.html` dans un navigateur. Evidently compare les quatre articles publiés à quatre observations simulées. Les distances de Jensen-Shannon atteignent 0,617 pour les langues et 0,721 pour les pays des médias, au-dessus du seuil de démonstration de 0,1 par colonne.
+
+Pour consulter les résultats, lancer le serveur local puis ouvrir [MLflow](http://127.0.0.1:5000) et choisir **FakeNews**. Chaque exécution conserve les paramètres, la version DVC, le code utilisé, les classements dans `results.json` et le rapport. La commande occupe le terminal jusqu’à `Ctrl+C`.
+
+```powershell
+.\.venv\Scripts\mlflow.exe server --backend-store-uri sqlite:///evaluation/mlflow.db --host 127.0.0.1 --port 5000 --workers 1
+```
+
+**Contrôles effectués sous Windows.** Les deux tests d’évaluation relisent les résultats et vérifient les métriques. Le serveur a renvoyé deux exécutions terminées et le rapport HTML a été ouvert dans Edge. Si seuls les services d’évaluation ont été redémarrés, les arrêter avec `docker compose stop search db`.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -225,6 +256,7 @@ uv run --python 3.12 python -m unittest discover -s evaluation -v
 - [x] Planifier et rejouer le lot enregistré avec Airflow, puis vérifier un échec sans interruption du catalogue.
 - [x] Vérifier dans Prometheus et Grafana la latence p95, les erreurs 5xx, l’état du lot et la date du dernier import réussi.
 - [x] Versionner et restaurer avec DVC le jeu d’évaluation et les requêtes de référence.
+- [x] Comparer PostgreSQL et E5 dans MLflow et détecter un changement simulé avec Evidently.
 - [ ] Confirmer l’accès, le quota et le budget avant de planifier des appels fournisseur.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
