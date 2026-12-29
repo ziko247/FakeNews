@@ -23,7 +23,7 @@ Tu entends à la télévision que deux pays donnent des versions différentes d�
 | MLflow | Comparer les méthodes de recherche et tracer les expériences. |
 | Evidently | Comparer les langues et les pays des médias du corpus avec un lot de test simulé. |
 | GitHub Actions (CI/CD) | Exécuter les tests à chaque pull request et automatiser la livraison des images Docker. |
-| Apache Airflow | Planifier, suivre et rejouer l’import du lot GDELT enregistré. |
+| Apache Airflow | Rejouer le lot GDELT enregistré et traiter les demandes de collecte du lecteur. |
 | Pandera | Vérifier les colonnes, les types et les valeurs des données tabulaires avant l’import. |
 | Prometheus | Mesurer la latence et les erreurs des API, puis lire le résultat des imports Airflow via Pushgateway. |
 | Grafana | Afficher les métriques sur le tableau FakeNews. |
@@ -91,7 +91,7 @@ Dans le fil, saisir « Le Pakistan accuse l’Inde après une attaque contre une
 
 `GET /search?q=…` interroge le service de recherche interne. Il compare les mots de la phrase au titre, au lieu et au résumé des événements avec la configuration française de PostgreSQL. Les candidats sont classés par pertinence et mènent aux fiches existantes. La recherche interroge le corpus local. Une panne du moteur affiche un message d’indisponibilité et le fil reste accessible. [Recherche textuelle PostgreSQL](https://www.postgresql.org/docs/17/textsearch-controls.html)
 
-Les tests Docker couvrent l’API et son accès via le proxy de l’interface. Le test du nouveau formulaire dans un navigateur reste à faire.
+Les tests Docker couvrent l’API et le proxy. Le formulaire et l’accès à la fiche depuis la recherche ont été testés dans Edge.
 
 ## Essai du connecteur Event Registry
 
@@ -108,7 +108,7 @@ Remove-Item Env:NEWSAPI_AI_KEY
 
 Choisir l’URI du groupe en comparant son titre et sa date avec la conférence de presse du 21 décembre. Consigner ensuite les publications trouvées et les pays des médias. L’option `--source-location` filtre les articles sur l’URI géographique du média. La réponse peut contenir d’autres pages, indiquées par `total_results`. [Détail d’un événement](https://newsapi.ai/documentation?tab=eventDetails)
 
-Les tests sur réponses simulées passent avec `docker compose run --rm --no-deps --build ingestion python -m unittest -v test_event_registry`. L’appel réel reste à vérifier avec une clé.
+Les tests sur réponses simulées passent avec `docker compose run --rm --no-deps --build ingestion python -m unittest -v test_event_registry`. L’essai réel a renvoyé HTTP 401. L’accès et le coût restent à confirmer.
 
 ## Import des couvertures candidates
 
@@ -182,6 +182,27 @@ docker compose run --rm --build ingestion python publish_coverage.py /data/appro
 ```
 
 La revue indique le média, l’article, l’événement, l’angle paraphrasé et la base de l’annotation. La commande vérifie les champs avec Pandera et exige un candidat importé pour cet événement et cette URL. Elle refuse une dépêche dont l’origine est déjà représentée sur la fiche lorsque le lot fournit ce lien. Après la publication, chercher `Reko Diq` dans le fil. La fiche contient quatre couvertures, dont Amu TV, et indique toujours la lacune pour un média établi en Afghanistan.
+
+## Demander une collecte ciblée
+
+Après la création de `.env`, lancer ces commandes depuis la racine. La première initialise aussi la file PostgreSQL sur une installation existante. Les deux DAG partagent le même conteneur Airflow.
+
+```powershell
+docker compose run --rm --build ingestion
+docker compose up -d --build --wait frontend airflow
+```
+
+1. Chercher [JO Paris 2024](http://localhost:8080/?q=JO+Paris+2024) avant la première publication, puis cliquer sur **Demander une collecte**. Sur une fiche incomplète, le lecteur peut aussi demander un média du pays manquant.
+2. Le DAG `collect_requests` examine jusqu’à dix demandes par minute. Il cherche dans les [dossiers enregistrés](data/demo/targeted/), sans appel fournisseur. Deux demandes identiques partagent le même suivi. Si Airflow est arrêté, elles restent en attente.
+3. Attendre le message de vérification éditoriale. Relire le [dossier Paris](data/demo/targeted/paris_opening.json), préparé à partir de l’extrait du [Monde](https://www.lemonde.fr/sport/article/2024/07/27/jo-de-paris-2024-de-la-tension-securitaire-a-une-fete-grandiose-le-recit-d-une-ceremonie-d-ouverture-historique_6259275_3242.html) et du [Guardian](https://www.theguardian.com/sport/article/2024/jul/26/paris-olympic-games-opening-ceremony-a-high-kitch-riverside-spectacle). Les angles sont des paraphrases. Pour publier le dossier relu, exécuter séparément la commande suivante.
+
+```powershell
+docker compose run --rm ingestion python targeted.py --publish /data/targeted/paris_opening.json
+```
+
+4. Cliquer sur **Vérifier l’état**, puis **Relancer la recherche**. Une fois la fiche publiée, le fil et la recherche y mènent directement.
+
+**Essai local.** Six demandes concurrentes ont partagé un identifiant. Les deux articles sont restés invisibles avant publication. La demande pour l’Afghanistan sur Reko Diq n’a trouvé aucun média et la lacune est restée visible. Seul le dossier Paris est disponible pour cette collecte. Les demandes normalisées et leurs états sont conservés dans `collection_requests`. La durée de conservation reste à définir avant une ouverture au public.
 
 ## Restaurer le corpus avec DVC
 
@@ -257,6 +278,7 @@ Pour consulter les résultats, lancer le serveur local puis ouvrir [MLflow](http
 - [x] Vérifier dans Prometheus et Grafana la latence p95, les erreurs 5xx, l’état du lot et la date du dernier import réussi.
 - [x] Versionner et restaurer avec DVC le jeu d’évaluation et les requêtes de référence.
 - [x] Comparer PostgreSQL et E5 dans MLflow et détecter un changement simulé avec Evidently.
+- [x] Suivre une collecte ciblée sur dossier enregistré et retrouver la fiche après publication éditoriale.
 - [ ] Confirmer l’accès, le quota et le budget avant de planifier des appels fournisseur.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.

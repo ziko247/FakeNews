@@ -57,6 +57,8 @@ main { padding-block: clamp(2rem, 6vw, 4.5rem) 4rem; }
 .result-heading { margin-top: 1.5rem; }
 .status, .notice { max-width: 76ch; margin: .75rem 0 1rem; padding: .75rem 1rem; border-left: 3px solid #9c6a31; background: #f5e9d6; }
 button { background: var(--forest); color: white; border: 0; padding: .6rem 1rem; cursor: pointer; }
+button:disabled { cursor: default; opacity: .7; }
+.collection { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1rem; }
 
 .coverage-section { margin-top: 2rem; }
 .section-title { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1rem; }

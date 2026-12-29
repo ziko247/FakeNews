@@ -1,8 +1,9 @@
 import json
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -15,6 +16,23 @@ def get_json(path):
 
 
 class CatalogAPITest(unittest.TestCase):
+    def test_shared_collection(self):
+        def submit(payload):
+            request = Request(BASE_URL + "/collections", json.dumps(payload).encode(),
+                              {"Content-Type": "application/json"})
+            with urlopen(request, timeout=5) as response:
+                self.assertEqual(response.status, 202)
+                return json.load(response)["id"]
+
+        with ThreadPoolExecutor(2) as pool:
+            first, second = pool.map(submit, [{"q": "Éclipse solaire au Brésil"}, {"q": " éclipse  solaire au brésil "}])
+        self.assertEqual(first, second)
+        self.assertEqual(get_json(f"/collections/{first}")["id"], first)
+        for invalid in [{"q": "  "}, {"event_id": PILOT, "country_code": "PK"}]:
+            with self.assertRaises(HTTPError) as error:
+                submit(invalid)
+            self.assertEqual(error.exception.code, 422)
+
     def test_metrics_group_event_ids(self):
         get_json(f"/events/{PILOT}")
         with urlopen(BASE_URL + "/metrics", timeout=5) as response:
@@ -40,8 +58,9 @@ class CatalogAPITest(unittest.TestCase):
     def test_pilot_is_available_from_feed_and_detail(self):
         first_page = get_json("/events?limit=1")
         self.assertEqual(first_page["events"][0]["id"], PILOT)
-        self.assertIsNone(first_page["next_offset"])
-        self.assertEqual(get_json("/events?offset=1")["events"], [])
+        following = get_json("/events?offset=1")["events"]
+        self.assertEqual(first_page["next_offset"], 1 if following else None)
+        self.assertNotIn(PILOT, {event["id"] for event in following})
 
         event = get_json(f"/events/{PILOT}")
         self.assertEqual(event["date"], "2026-12-21")

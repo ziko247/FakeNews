@@ -51,3 +51,14 @@ CREATE TABLE IF NOT EXISTS coverage_candidates (
     original_article_uri text,
     PRIMARY KEY (provider, event_key, url)
 );
+
+CREATE TABLE IF NOT EXISTS collection_requests (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    requested_at timestamptz NOT NULL DEFAULT now(),
+    query text NOT NULL,
+    country_code text NOT NULL DEFAULT '',
+    status text NOT NULL DEFAULT 'queued'
+        CHECK (status IN ('queued', 'review', 'published', 'empty', 'failed')),
+    event_key text,
+    UNIQUE (query, country_code)
+);

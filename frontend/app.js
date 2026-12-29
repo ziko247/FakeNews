@@ -82,6 +82,59 @@ function showFeedHeader() {
   page.append(header);
 }
 
+function collectionRequest(payload, label) {
+  const box = element("div", undefined, "collection");
+  const button = element("button", label);
+  const message = element("p", "Démonstration sur des dossiers enregistrés.", "meta");
+  let requestId;
+  message.setAttribute("role", "status");
+  const states = {
+    queued: "Demande enregistrée. En attente du prochain passage d’Airflow.",
+    review: "Sources trouvées. La publication attend une vérification éditoriale.",
+    published: "La fiche a été publiée.",
+    empty: "Aucune nouvelle source correspondante dans les dossiers enregistrés.",
+    failed: "La collecte a échoué. Tu peux réessayer.",
+  };
+  async function update(id, attempts = 0) {
+    try {
+      const options = { signal: AbortSignal.timeout(10000) };
+      if (!id) {
+        options.method = "POST";
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify(payload);
+      }
+      const response = await fetch(id ? `/api/collections/${id}` : "/api/collections", options);
+      if (!response.ok) throw new Error();
+      const job = await response.json();
+      requestId = job.id;
+      message.textContent = states[job.status];
+      if (job.status === "published") {
+        button.replaceWith(link(searchQuery && !eventId ? "Relancer la recherche" : "Actualiser la fiche",
+          window.location.href));
+      } else if (job.status === "queued" && attempts < 24) {
+        setTimeout(() => update(job.id, attempts + 1), 4000);
+      } else if (job.status === "queued" || job.status === "review") {
+        button.textContent = "Vérifier l’état";
+        button.disabled = false;
+      } else if (job.status === "failed") {
+        requestId = undefined;
+        button.textContent = "Réessayer";
+        button.disabled = false;
+      }
+    } catch {
+      message.textContent = "Suivi indisponible. Réessaie dans un instant.";
+      button.disabled = false;
+    }
+  }
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    message.textContent = "Envoi de la demande…";
+    update(requestId);
+  });
+  box.append(button, message);
+  return box;
+}
+
 function showFeed(feed) {
   if (searchQuery) {
     document.title = "FakeNews · Résultats de recherche";
@@ -100,6 +153,7 @@ function showFeed(feed) {
     const message = searchQuery ? "Aucun événement trouvé dans le corpus. Essaie avec d’autres mots-clés."
       : "Aucun événement sur cette page.";
     page.append(element("p", message, "notice"));
+    if (searchQuery) page.append(collectionRequest({ q: searchQuery }, "Demander une collecte"));
   }
 
   if (!searchQuery && (offset || feed.next_offset !== null)) {
@@ -185,6 +239,10 @@ function showEvent(event) {
   if (event.missing_coverage_country_codes.length) {
     const missing = event.missing_coverage_country_codes.map(countryName).join(", ");
     coverage.append(element("p", `Couverture manquante dans le corpus — ${missing}.`, "notice"));
+    for (const code of event.missing_coverage_country_codes) {
+      coverage.append(collectionRequest({ event_id: event.id, country_code: code },
+        `Chercher une source locale · ${countryName(code)}`));
+    }
   }
   const cards = element("div", undefined, "coverage-grid");
   for (const item of event.coverages) {

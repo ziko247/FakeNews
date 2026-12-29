@@ -55,6 +55,10 @@ def publish_coverage(connection, review):
         if existing_article is not None and existing_article[0] != url:
             raise ValueError("Cet identifiant appartient à une autre URL publiée.")
         write_coverages(cursor, tables)
+        cursor.execute("""
+            UPDATE collection_requests SET status = 'published'
+            WHERE event_key = %s AND country_code = %s AND status = 'review'
+        """, (event_id, media["country_code"]))
 
 
 def main():

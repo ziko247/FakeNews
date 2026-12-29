@@ -1,0 +1,54 @@
+{
+  "annotation_language": "fr",
+  "events": [{
+    "id": "paris-ouverture-jo-2024-07-26",
+    "title": "Ouverture des JO de Paris 2024 sur la Seine",
+    "date": "2024-07-26",
+    "location": {"city": "Paris", "country_code": "FR"},
+    "concerned_country_codes": ["FR"],
+    "summary": "Les délégations des Jeux olympiques ont défilé en bateau sur la Seine lors de la cérémonie d’ouverture, sous une pluie continue.",
+    "reported_in_common": [{
+      "summary": "Les deux récits décrivent une parade sur le fleuve, en dehors du stade, malgré la pluie.",
+      "article_ids": ["monde-6259275", "guardian-paris-opening"]
+    }],
+    "disputed_claims": []
+  }],
+  "media": [
+    {"id": "le-monde", "name": "Le Monde", "country_code": "FR"},
+    {"id": "the-guardian", "name": "The Guardian", "country_code": "GB"}
+  ],
+  "articles": [
+    {
+      "id": "monde-6259275",
+      "media_id": "le-monde",
+      "title": "JO de Paris 2024 : de la tension sécuritaire à une fête grandiose, le récit d’une cérémonie d’ouverture historique",
+      "url": "https://www.lemonde.fr/sport/article/2024/07/27/jo-de-paris-2024-de-la-tension-securitaire-a-une-fete-grandiose-le-recit-d-une-ceremonie-d-ouverture-historique_6259275_3242.html",
+      "publication_date": "2024-07-27",
+      "language": "fr",
+      "reporting_credit": "Les reporters du Monde"
+    },
+    {
+      "id": "guardian-paris-opening",
+      "media_id": "the-guardian",
+      "title": "Paris Olympic Games opening ceremony: a high-kitsch, riverside spectacle",
+      "url": "https://www.theguardian.com/sport/article/2024/jul/26/paris-olympic-games-opening-ceremony-a-high-kitch-riverside-spectacle",
+      "publication_date": "2024-07-26",
+      "language": "en",
+      "reporting_credit": "Angelique Chrisafis"
+    }
+  ],
+  "coverages": [
+    {
+      "event_id": "paris-ouverture-jo-2024-07-26",
+      "article_id": "monde-6259275",
+      "angle": "Les reporters du Monde racontent la transformation des quais en scène de spectacle et la façon dont la cérémonie met en récit l’histoire de France.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "paris-ouverture-jo-2024-07-26",
+      "article_id": "guardian-paris-opening",
+      "angle": "Angelique Chrisafis insiste sur les choix esthétiques du spectacle et les conditions vécues par les athlètes et les spectateurs exposés à la pluie.",
+      "annotation_basis": "article_body"
+    }
+  ]
+}
