@@ -1,27 +1,70 @@
 name: CI FakeNews
 
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
 
+env:
+  COMPOSE_FILE: compose.yaml:compose.images.yaml
+  IMAGE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+
 jobs:
   test:
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - &checkout
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Tester l’importeur, l’API de catalogue et le proxy du frontend
+      - &prepare
+        name: Préparer le registre et la base éphémère
         run: |
-          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
-          docker compose run --rm --build ingestion python -m unittest -v
-          docker compose run --rm ingestion
-          docker compose run --rm ingestion python import_candidates.py /data/coverage_followup.json
-          docker compose run --rm ingestion python publish_coverage.py /data/approved_amu_coverage.json
-          docker compose up -d --build --wait frontend
-          docker compose exec -T catalog-api python -m unittest -v
-          curl --fail --silent http://127.0.0.1:8080/ > /dev/null
-          curl --fail --silent http://127.0.0.1:8080/api/events > /dev/null
-          curl --fail --silent 'http://127.0.0.1:8080/api/search?q=Reko%20Diq' > /dev/null
+          echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - &build
+        name: Construire et tester les cinq images
+        run: |
+          docker compose build ingestion airflow search catalog-api frontend
+          bash .github/scripts/test-images.sh
+
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - *checkout
+      - *prepare
+      - *build
+      - &login
+        name: Se connecter à GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publier les images testées
+        run: docker compose push ingestion airflow search catalog-api frontend
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - *checkout
+      - *prepare
+      - *login
+      - name: Télécharger les images sur un autre runner et vérifier la pile
+        run: |
+          docker compose pull ingestion airflow search catalog-api frontend
+          bash .github/scripts/test-images.sh

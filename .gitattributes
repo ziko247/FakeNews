@@ -3,3 +3,4 @@ data/demo/*.json text eol=lf
 evaluation/*.json text eol=lf
 evaluation/*.py text eol=lf
 evaluation/dvc.* text eol=lf
+.github/scripts/*.sh text eol=lf

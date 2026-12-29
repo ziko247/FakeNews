@@ -2,6 +2,8 @@
 
 FakeNews est un projet étudiant de plateforme d’actualité qui réunit plusieurs couvertures médiatiques d’un même événement. Le lecteur peut parcourir un fil d’événements ou saisir une phrase entendue à la télévision. Il retrouve les sources, voit les aspects qu’elles mettent en avant et peut ouvrir les articles d’origine.
 
+Le [guide de soutenance](docs/DEMO_SOUTENANCE.md) propose un parcours de huit minutes, avec les commandes PowerShell, les requêtes et les résultats attendus.
+
 ## Exemple d’utilisation
 
 Tu entends à la télévision que deux pays donnent des versions différentes d’un incident frontalier. Tu saisis quelques mots sur l’incident ou tu le retrouves dans le fil. La fiche réunit les couvertures disponibles des médias des deux pays concernés et celles de médias tiers. Elle indique qui rapporte chaque version, quels éléments se recoupent et où la couverture manque. Le même parcours s’applique à un fait divers ou à une autre actualité.
@@ -202,7 +204,9 @@ docker compose run --rm ingestion python targeted.py --publish /data/targeted/pa
 
 4. Cliquer sur **Vérifier l’état**, puis **Relancer la recherche**. Une fois la fiche publiée, le fil et la recherche y mènent directement.
 
-**Essai local.** Six demandes concurrentes ont partagé un identifiant. Les deux articles sont restés invisibles avant publication. La demande pour l’Afghanistan sur Reko Diq n’a trouvé aucun média et la lacune est restée visible. Seul le dossier Paris est disponible pour cette collecte. Les demandes normalisées et leurs états sont conservés dans `collection_requests`. La durée de conservation reste à définir avant une ouverture au public.
+**Essai local.** Six demandes concurrentes ont partagé un identifiant. Les deux articles sont restés invisibles avant publication. La demande pour l’Afghanistan sur Reko Diq n’a trouvé aucun média et la lacune est restée visible. Les demandes normalisées et leurs états sont conservés dans `collection_requests`. La durée de conservation reste à définir avant une ouverture au public.
+
+Pour le fait divers, répéter le parcours avec **pont Baltimore** et le fichier `/data/targeted/baltimore_bridge.json`. La [fiche publiée](http://localhost:8080/?event=baltimore-pont-2024-03-26) compare les angles de CBS News et du Monde. Si la fiche existe déjà, la recherche la retrouve directement.
 
 ## Restaurer le corpus avec DVC
 
@@ -258,6 +262,26 @@ Pour consulter les résultats, lancer le serveur local puis ouvrir [MLflow](http
 
 **Contrôles effectués sous Windows.** Les deux tests d’évaluation relisent les résultats et vérifient les métriques. Le serveur a renvoyé deux exécutions terminées et le rapport HTML a été ouvert dans Edge. Si seuls les services d’évaluation ont été redémarrés, les arrêter avec `docker compose stop search db`.
 
+## Livraison des images Docker
+
+Le [workflow](.github/workflows/ingestion.yml) construit et teste cinq images sur les branches et les pull requests. Un tag Git au format `vX.Y.Z` déclenche les mêmes tests, puis la publication sur GitHub Container Registry (GHCR). Seul le job de publication reçoit le droit d’écriture. Un second runner récupère les images et relance [les tests](.github/scripts/test-images.sh) sans reconstruction.
+
+**Vérifié localement.** Avec un registre temporaire sur la machine, les cinq images étiquetées `v0.1.0` ont gardé les mêmes identifiants après suppression locale et téléchargement. Sur une base neuve, 12 tests d’ingestion et 6 tests API passent. Les deux DAG sont visibles et le proxy retrouve Reko Diq. Le workflow passe le contrôle `actionlint` 1.7.12. Son exécution sur GitHub et la publication GHCR restent à vérifier.
+
+**Après publication sur GHCR**, utiliser le dépôt au même tag pour les DAG, les configurations et les lots montés par Compose. Depuis PowerShell avec `.env` configuré, remplacer la version d’exemple par un tag disponible. Si les images sont privées, se connecter au préalable avec `docker login ghcr.io`.
+
+```powershell
+$env:IMAGE_PREFIX = "ghcr.io/ziko247/fakenews"
+$env:IMAGE_TAG = "v0.1.0"
+$files = @("-f", "compose.yaml", "-f", "compose.images.yaml")
+docker compose @files pull ingestion airflow search catalog-api frontend
+docker compose @files up -d --no-build --wait db
+docker compose @files run --rm --pull never ingestion
+docker compose @files up -d --no-build --wait frontend airflow
+```
+
+La commande d’import initialise le corpus pilote à trois couvertures. Pour ajouter Amu TV, reprendre les commandes d’import du lot de suivi et de publication avec `docker compose @files run --rm --pull never ingestion` comme préfixe.
+
 ## Avancement
 
 - [x] Dépôt Git initialisé.
@@ -279,10 +303,12 @@ Pour consulter les résultats, lancer le serveur local puis ouvrir [MLflow](http
 - [x] Versionner et restaurer avec DVC le jeu d’évaluation et les requêtes de référence.
 - [x] Comparer PostgreSQL et E5 dans MLflow et détecter un changement simulé avec Evidently.
 - [x] Suivre une collecte ciblée sur dossier enregistré et retrouver la fiche après publication éditoriale.
+- [x] Tester la livraison et la récupération des cinq images via un registre Docker local.
+- [ ] Vérifier le workflow sur une pull request et la livraison d’un tag sur GHCR.
 - [ ] Confirmer l’accès, le quota et le budget avant de planifier des appels fournisseur.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
-- [ ] Vérifier la démonstration locale avec les technologies imposées.
+- [x] Répéter le parcours local sur Reko Diq et Baltimore avec les technologies imposées.
 
 Le [corpus pilote](data/demo/events.json) relie la conférence de presse du 21 décembre 2026 sur Reko Diq à trois couvertures. Les angles et les déclarations attribuées sont des paraphrases annotées à partir des articles originaux. Les titres et les liens permettent de remonter aux publications. Le corpus contient un média pakistanais, un média indien et un média australien. La couverture par un média afghan reste à compléter.
 

@@ -1,0 +1,11 @@
+services:
+  ingestion:
+    image: ${IMAGE_PREFIX:?Définir IMAGE_PREFIX}/ingestion:${IMAGE_TAG:?Définir IMAGE_TAG}
+  airflow:
+    image: ${IMAGE_PREFIX:?Définir IMAGE_PREFIX}/airflow:${IMAGE_TAG:?Définir IMAGE_TAG}
+  search:
+    image: ${IMAGE_PREFIX:?Définir IMAGE_PREFIX}/search:${IMAGE_TAG:?Définir IMAGE_TAG}
+  catalog-api:
+    image: ${IMAGE_PREFIX:?Définir IMAGE_PREFIX}/catalog-api:${IMAGE_TAG:?Définir IMAGE_TAG}
+  frontend:
+    image: ${IMAGE_PREFIX:?Définir IMAGE_PREFIX}/frontend:${IMAGE_TAG:?Définir IMAGE_TAG}

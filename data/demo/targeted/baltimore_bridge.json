@@ -1,0 +1,54 @@
+{
+  "annotation_language": "fr",
+  "events": [{
+    "id": "baltimore-pont-2024-03-26",
+    "title": "Effondrement du pont Francis Scott Key à Baltimore",
+    "date": "2024-03-26",
+    "location": {"city": "Baltimore", "country_code": "US"},
+    "concerned_country_codes": ["US"],
+    "summary": "Le porte-conteneurs Dali a heurté une pile du pont à Baltimore. Une partie du pont s’est effondrée dans le fleuve Patapsco.",
+    "reported_in_common": [{
+      "summary": "Les deux articles du 26 mars situent l’effondrement après la collision du Dali avec le pont.",
+      "article_ids": ["monde-6224319", "cbs-key-bridge-20240326"]
+    }],
+    "disputed_claims": []
+  }],
+  "media": [
+    {"id": "le-monde", "name": "Le Monde", "country_code": "FR"},
+    {"id": "cbs-news", "name": "CBS News", "country_code": "US"}
+  ],
+  "articles": [
+    {
+      "id": "monde-6224319",
+      "media_id": "le-monde",
+      "title": "A Baltimore, le cargo « Dali » provoque l’effondrement spectaculaire et accidentel du pont Francis-Scott-Key",
+      "url": "https://www.lemonde.fr/international/article/2024/03/26/a-baltimore-le-cargo-dali-provoque-l-effondrement-spectaculaire-et-accidentel-du-pont-francis-scott-key_6224319_3210.html",
+      "publication_date": "2024-03-26",
+      "language": "fr",
+      "reporting_credit": "Piotr Smolar"
+    },
+    {
+      "id": "cbs-key-bridge-20240326",
+      "media_id": "cbs-news",
+      "title": "What we know about the condition of Baltimore's Francis Scott Key Bridge and how this sort of collapse could happen",
+      "url": "https://www.cbsnews.com/news/francis-scott-key-bridge-baltimore-condition-container-ship-what-we-know-how-collapse-happened/",
+      "publication_date": "2024-03-26",
+      "language": "en",
+      "reporting_credit": "Caitlin O'Kane"
+    }
+  ],
+  "coverages": [
+    {
+      "event_id": "baltimore-pont-2024-03-26",
+      "article_id": "monde-6224319",
+      "angle": "Piotr Smolar souligne le rôle de l’alerte donnée par l’équipage. Elle a permis d’arrêter des véhicules avant leur arrivée sur le pont.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "baltimore-pont-2024-03-26",
+      "article_id": "cbs-key-bridge-20240326",
+      "angle": "Caitlin O’Kane examine les inspections précédentes. Elle précise qu’au moment de la publication, on ignorait si la pile heurtée était celle qui avait suscité des inquiétudes.",
+      "annotation_basis": "article_body"
+    }
+  ]
+}
