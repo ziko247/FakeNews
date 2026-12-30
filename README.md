@@ -4,6 +4,10 @@ FakeNews est un projet étudiant de plateforme d’actualité qui réunit plusie
 
 Le [guide de soutenance](docs/DEMO_SOUTENANCE.md) propose un parcours de huit minutes, avec les commandes PowerShell, les requêtes et les résultats attendus.
 
+[Les outils et les microservices de FakeNews](docs/OUTILS_ET_MICROSERVICES.md) explique le rôle de chaque composant à partir du parcours d’une recherche et d’un article.
+
+Pour retrouver une fonctionnalité devant le jury, consulter les [repères dans le code](docs/REPERES_CODE.md).
+
 ## Exemple d’utilisation
 
 Tu entends à la télévision que deux pays donnent des versions différentes d’un incident frontalier. Tu saisis quelques mots sur l’incident ou tu le retrouves dans le fil. La fiche réunit les couvertures disponibles des médias des deux pays concernés et celles de médias tiers. Elle indique qui rapporte chaque version, quels éléments se recoupent et où la couverture manque. Le même parcours s’applique à un fait divers ou à une autre actualité.
@@ -25,7 +29,7 @@ Tu entends à la télévision que deux pays donnent des versions différentes d�
 | MLflow | Comparer les méthodes de recherche et tracer les expériences. |
 | Evidently | Comparer les langues et les pays des médias du corpus avec un lot de test simulé. |
 | GitHub Actions (CI/CD) | Exécuter les tests à chaque pull request et automatiser la livraison des images Docker. |
-| Apache Airflow | Rejouer le lot GDELT enregistré et traiter les demandes de collecte du lecteur. |
+| Apache Airflow | Collecter les flux RSS, rejouer le lot GDELT et traiter les demandes du lecteur. |
 | Pandera | Vérifier les colonnes, les types et les valeurs des données tabulaires avant l’import. |
 | Prometheus | Mesurer la latence et les erreurs des API, puis lire le résultat des imports Airflow via Pushgateway. |
 | Grafana | Afficher les métriques sur le tableau FakeNews. |
@@ -91,7 +95,7 @@ Si le port 8080 est occupé, définir `FRONTEND_PORT` dans `.env`. Pour arrêter
 
 Dans le fil, saisir « Le Pakistan accuse l’Inde après une attaque contre une mine » puis ouvrir la fiche Reko Diq. La requête « éclipse solaire au Brésil » sert à vérifier l’état sans résultat.
 
-`GET /search?q=…` interroge le service de recherche interne. Il compare les mots de la phrase au titre, au lieu et au résumé des événements avec la configuration française de PostgreSQL. Les candidats sont classés par pertinence et mènent aux fiches existantes. La recherche interroge le corpus local. Une panne du moteur affiche un message d’indisponibilité et le fil reste accessible. [Recherche textuelle PostgreSQL](https://www.postgresql.org/docs/17/textsearch-controls.html)
+`GET /search?q=…` interroge le service de recherche interne. Il compare les mots de la phrase au titre, au lieu, aux variantes anglaises et arabes rédigées à la main (`search_titles`) et au résumé des événements avec la configuration française de PostgreSQL. Les candidats sont classés par pertinence et mènent aux fiches existantes. La recherche interroge le corpus local. Une panne du moteur affiche un message d’indisponibilité et le fil reste accessible. [Recherche textuelle PostgreSQL](https://www.postgresql.org/docs/17/textsearch-controls.html)
 
 Les tests Docker couvrent l’API et le proxy. Le formulaire et l’accès à la fiche depuis la recherche ont été testés dans Edge.
 
@@ -185,9 +189,27 @@ docker compose run --rm --build ingestion python publish_coverage.py /data/appro
 
 La revue indique le média, l’article, l’événement, l’angle paraphrasé et la base de l’annotation. La commande vérifie les champs avec Pandera et exige un candidat importé pour cet événement et cette URL. Elle refuse une dépêche dont l’origine est déjà représentée sur la fiche lorsque le lot fournit ce lien. Après la publication, chercher `Reko Diq` dans le fil. La fiche contient quatre couvertures, dont Amu TV, et indique toujours la lacune pour un média établi en Afghanistan.
 
+## Collecter des actualités par RSS
+
+Le [connecteur](services/ingestion/feeds.py) lit trois éditions de Global Voices ([anglais](https://globalvoices.org/feed/), [français](https://fr.globalvoices.org/feed/), [arabe](https://ar.globalvoices.org/feed/)). Il conserve dans PostgreSQL les titres, liens, dates et métadonnées validés par Pandera. La langue indique l’édition. Les trois flux représentent **un seul média**, de pays non renseigné. Les candidats restent hors du fil et du corpus DVC.
+
+Depuis la racine, avec `.env` configuré, mettre à jour le schéma et les images. Le [DAG collect_rss](infra/airflow/dags/collect_rss.py) est en pause à sa création.
+
+```powershell
+docker compose run --rm --build ingestion
+docker compose up -d --build --wait frontend airflow
+docker compose exec -T db psql -U fakenews -c "SELECT url,last_success,item_count,next_attempt,error FROM feed_state;"
+```
+
+Pour un passage manuel, lancer `docker compose run --rm ingestion python feeds.py`. Pour activer ou suspendre la planification, utiliser `docker compose exec -T airflow airflow dags unpause collect_rss` ou remplacer `unpause` par `pause`. L’activation peut déclencher un passage immédiat.
+
+**Budget local.** Airflow vérifie les créneaux chaque heure. La commande et le DAG partagent la réservation PostgreSQL avant l’appel, y compris en cas d’échec. Délai minimal de 6 h par édition, soit au plus 12 appels sur 24 h pour les trois flux. Un `Retry-After` plus long repousse le prochain essai. Aucun quota officiel confirmé. Garder le DAG en pause hors essai tant que le budget et les conditions d’accès récurrent restent à valider.
+
+**Essai du 30 décembre 2026.** Une exécution planifiée a enregistré 35 URL distinctes (15 EN, 10 FR, 10 AR). La relance immédiate a ignoré les trois flux. HTTP 429 et le rejeu sans doublon ont été testés sur réponses simulées. Le suivi RSS se lit dans `feed_state`. Le panneau Grafana d’import suit le lot GDELT.
+
 ## Demander une collecte ciblée
 
-Après la création de `.env`, lancer ces commandes depuis la racine. La première initialise aussi la file PostgreSQL sur une installation existante. Les deux DAG partagent le même conteneur Airflow.
+Après la création de `.env`, lancer ces commandes depuis la racine. La première initialise aussi la file PostgreSQL sur une installation existante. Les trois DAG partagent le même conteneur Airflow.
 
 ```powershell
 docker compose run --rm --build ingestion
@@ -195,7 +217,7 @@ docker compose up -d --build --wait frontend airflow
 ```
 
 1. Chercher [JO Paris 2024](http://localhost:8080/?q=JO+Paris+2024) avant la première publication, puis cliquer sur **Demander une collecte**. Sur une fiche incomplète, le lecteur peut aussi demander un média du pays manquant.
-2. Le DAG `collect_requests` examine jusqu’à dix demandes par minute. Il cherche dans les [dossiers enregistrés](data/demo/targeted/), sans appel fournisseur. Deux demandes identiques partagent le même suivi. Si Airflow est arrêté, elles restent en attente.
+2. Le DAG `collect_requests` traite jusqu’à dix demandes par minute. Il consulte les [dossiers enregistrés](data/demo/targeted/), puis, pour une phrase sans réponse, jusqu’à dix titres RSS correspondants observés dans les sept derniers jours. Le lecteur ne déclenche aucun appel externe. Les demandes identiques partagent un suivi. Une demande vide peut être rejouée après une nouvelle collecte.
 3. Attendre le message de vérification éditoriale. Relire le [dossier Paris](data/demo/targeted/paris_opening.json), préparé à partir de l’extrait du [Monde](https://www.lemonde.fr/sport/article/2024/07/27/jo-de-paris-2024-de-la-tension-securitaire-a-une-fete-grandiose-le-recit-d-une-ceremonie-d-ouverture-historique_6259275_3242.html) et du [Guardian](https://www.theguardian.com/sport/article/2024/jul/26/paris-olympic-games-opening-ceremony-a-high-kitch-riverside-spectacle). Les angles sont des paraphrases. Pour publier le dossier relu, exécuter séparément la commande suivante.
 
 ```powershell
@@ -208,11 +230,23 @@ docker compose run --rm ingestion python targeted.py --publish /data/targeted/pa
 
 Pour le fait divers, répéter le parcours avec **pont Baltimore** et le fichier `/data/targeted/baltimore_bridge.json`. La [fiche publiée](http://localhost:8080/?event=baltimore-pont-2024-03-26) compare les angles de CBS News et du Monde. Si la fiche existe déjà, la recherche la retrouve directement.
 
+**Revue RSS.** Examiner les articles associés à la demande. L’essai « Kit Rocha » a atteint `review` sans créer de fiche. Les résultats dépendent du jour.
+
+```powershell
+docker compose exec -T db psql -U fakenews -c "SELECT m.request_id,c.title,c.language,c.published_at,c.url FROM feed_matches m JOIN coverage_candidates c USING (url) WHERE c.provider='global_voices';"
+```
+
+Pour une publication relue, préparer `data/incoming/revue.json` hors Git sur le [modèle des dossiers](data/demo/targeted/baltimore_bridge.json). Utiliser une nouvelle fiche, un seul article avec son titre, sa langue et son URL collectés, une couverture attribuée et le média `{"id":"global-voices","name":"Global Voices","country_code":null}`. Remplacer `UUID` par l’identifiant de la demande. Parcours testé sur données fictives uniquement.
+
+```powershell
+docker compose run --rm -v "${PWD}/data/incoming:/review:ro" ingestion python targeted.py --request UUID --publish /review/revue.json
+```
+
 ## Restaurer le corpus avec DVC
 
-Le [pipeline DVC](evaluation/dvc.yaml) produit `evaluation/corpus.json` sans modifier PostgreSQL. Il réunit la fiche Reko Diq et ses quatre couvertures relues, dont la reprise AP, avec trois épisodes réservés à l’évaluation (`evaluation_only`). Le briefing aux diplomates, le déraillement de Tokyo et les travaux sur la ligne reprennent les [repères du plan](tasks/plan.md#premier-essai-de-couverture). Leurs liens restent séparés des couvertures publiées.
+Le [pipeline DVC](evaluation/dvc.yaml) produit `evaluation/corpus.json` sans modifier PostgreSQL. Il réunit huit couvertures de Reko Diq, Baltimore et Paris et trois épisodes réservés à l’évaluation (`evaluation_only`). Ces derniers reprennent les [repères du plan](tasks/plan.md#premier-essai-de-couverture). La présence d’un dossier dans DVC ne le publie pas.
 
-Les [12 requêtes de démonstration](evaluation/references.json) sont rédigées en français, anglais et arabe. `expected_ids` contient les épisodes pertinents, plusieurs en cas d’ambiguïté et aucun pour une requête hors corpus. Ce petit jeu sert à vérifier le protocole d’évaluation.
+Les [20 requêtes de démonstration](evaluation/references.json) sont rédigées en français, anglais et arabe. `expected_ids` contient les épisodes pertinents, plusieurs en cas d’ambiguïté et aucun pour une requête hors corpus. Ce petit jeu sert à vérifier le protocole d’évaluation.
 
 Depuis la racine, avec `uv`, reconstruire le fichier au premier clonage et enregistrer une copie locale.
 
@@ -239,20 +273,21 @@ Après restauration du corpus DVC, lancer ces commandes PowerShell depuis la rac
 if (-not (Test-Path .venv)) { uv venv --python 3.12 .venv }
 uv pip install -r evaluation/requirements.txt
 docker compose start db search
+.\.venv\Scripts\python.exe evaluation/evaluate.py --without-search-titles
 .\.venv\Scripts\python.exe evaluation/evaluate.py
 .\.venv\Scripts\python.exe evaluation/check_evaluation.py -v
 ```
 
-Le premier lancement peut télécharger [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) et son tokenizer. Essai effectué sur CPU avec les fichiers ONNX en cache. PostgreSQL exécute le SQL du service sur une table temporaire. Les deux méthodes utilisent les quatre événements du même [instantané DVC](evaluation/dvc.lock). Le seuil cosinus E5 de 0,8425 a été réglé sur deux événements fictifs séparés.
+Le premier lancement peut télécharger [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) et son tokenizer. Essai effectué sur CPU avec les fichiers ONNX en cache. PostgreSQL exécute le SQL du service sur une table temporaire. Les deux méthodes utilisent les six événements du même [instantané DVC](evaluation/dvc.lock). Le seuil cosinus E5 de 0,8425 a été réglé sur deux événements fictifs séparés.
 
 | Méthode | Rappel moyen à 3 | Premier résultat pertinent | Faux résultats hors corpus |
 | --- | ---: | ---: | ---: |
-| PostgreSQL français | 70 % | 7/10 | 0/2 |
-| E5 multilingue | 60 % | 7/10 | 0/2 |
+| PostgreSQL avec variantes | 100 % | 16/16 | 0/4 |
+| E5 avec variantes | 81,25 % | 12/16 | 0/4 |
 
-Le rappel mesure la part des épisodes attendus retrouvés dans les trois premiers résultats, en moyenne sur dix requêtes. E5 retrouve un seul des deux épisodes attendus pour chaque requête ambiguë. Les deux méthodes manquent les deux requêtes en arabe. Le jeu est trop petit pour généraliser. La recherche publique conserve PostgreSQL.
+Le rappel à 3 mesure la part des épisodes attendus retrouvés dans les trois premiers résultats, en moyenne sur 16 requêtes. Sur le même jeu, avant d’indexer les variantes, PostgreSQL obtenait 56,25 % et E5 50 %. PostgreSQL passe de 0/4 à 4/4 premiers résultats pertinents en arabe et de 2/5 à 5/5 en anglais. Ces exemples ont servi au développement. Il reste à mesurer la généralisation sur des requêtes inédites.
 
-Ouvrir `evaluation/drift.html` dans un navigateur. Evidently compare les quatre articles publiés à quatre observations simulées. Les distances de Jensen-Shannon atteignent 0,617 pour les langues et 0,721 pour les pays des médias, au-dessus du seuil de démonstration de 0,1 par colonne.
+Ouvrir `evaluation/drift.html` dans un navigateur. Evidently compare les huit articles de référence à quatre observations simulées. Les distances de Jensen-Shannon atteignent 0,416 pour les langues et 0,530 pour les pays des médias, au-dessus du seuil de démonstration de 0,1 par colonne.
 
 Pour consulter les résultats, lancer le serveur local puis ouvrir [MLflow](http://127.0.0.1:5000) et choisir **FakeNews**. Chaque exécution conserve les paramètres, la version DVC, le code utilisé, les classements dans `results.json` et le rapport. La commande occupe le terminal jusqu’à `Ctrl+C`.
 
@@ -266,7 +301,7 @@ Pour consulter les résultats, lancer le serveur local puis ouvrir [MLflow](http
 
 Le [workflow](.github/workflows/ingestion.yml) construit et teste cinq images sur les branches et les pull requests. Un tag Git au format `vX.Y.Z` déclenche les mêmes tests, puis la publication sur GitHub Container Registry (GHCR). Seul le job de publication reçoit le droit d’écriture. Un second runner récupère les images et relance [les tests](.github/scripts/test-images.sh) sans reconstruction.
 
-**Vérifié localement.** Avec un registre temporaire sur la machine, les cinq images étiquetées `v0.1.0` ont gardé les mêmes identifiants après suppression locale et téléchargement. Sur une base neuve, 12 tests d’ingestion et 6 tests API passent. Les deux DAG sont visibles et le proxy retrouve Reko Diq. Le workflow passe le contrôle `actionlint` 1.7.12. Son exécution sur GitHub et la publication GHCR restent à vérifier.
+**Vérifié.** Lors de l’essai local de livraison, les cinq images `v0.1.0` ont gardé les mêmes identifiants après téléchargement depuis un registre temporaire. Le workflow a passé `actionlint` 1.7.12. Le [test GitHub Actions sur main](https://github.com/ziko247/FakeNews/actions/runs/52588782247) concerne la version antérieure à l’ajout RSS. La publication GHCR reste à vérifier.
 
 **Après publication sur GHCR**, utiliser le dépôt au même tag pour les DAG, les configurations et les lots montés par Compose. Depuis PowerShell avec `.env` configuré, remplacer la version d’exemple par un tag disponible. Si les images sont privées, se connecter au préalable avec `docker login ghcr.io`.
 
@@ -305,7 +340,9 @@ La commande d’import initialise le corpus pilote à trois couvertures. Pour aj
 - [x] Suivre une collecte ciblée sur dossier enregistré et retrouver la fiche après publication éditoriale.
 - [x] Tester la livraison et la récupération des cinq images via un registre Docker local.
 - [ ] Vérifier le workflow sur une pull request et la livraison d’un tag sur GHCR.
-- [ ] Confirmer l’accès, le quota et le budget avant de planifier des appels fournisseur.
+- [x] Collecter trois flux Global Voices avec Airflow et retrouver un titre réel en revue.
+- [x] Évaluer six événements et vingt requêtes FR, EN et AR avec et sans variantes.
+- [ ] Confirmer les conditions et le budget avant de laisser la collecte récurrente active.
 - [ ] Vérifier la couverture réelle et le coût du premier lot Event Registry.
 - [ ] Construire puis évaluer le parcours complet.
 - [x] Répéter le parcours local sur Reko Diq et Baltimore avec les technologies imposées.

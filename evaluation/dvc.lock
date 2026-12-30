@@ -13,22 +13,30 @@ stages:
       size: 1548
     - path: ../data/demo/events.json
       hash: md5
-      md5: a8fb235f4c7c5ab377923dc76fe68443
-      size: 4423
+      md5: cf4597e57fea7670e71b46e39ce8a8f4
+      size: 4686
     - path: ../data/demo/source_benchmark.json
       hash: md5
       md5: 2a5f87c1f5a620fb4e67a44f92e0e2f7
       size: 4860
+    - path: ../data/demo/targeted/baltimore_bridge.json
+      hash: md5
+      md5: 11c4068255c2d24a1f1cbc9529d4ff0a
+      size: 2644
+    - path: ../data/demo/targeted/paris_opening.json
+      hash: md5
+      md5: 93b6cd5aee1e2f6a63f8eb5d1959a493
+      size: 2633
     - path: build_corpus.py
       hash: md5
-      md5: e2c4042a8b4bd61d8bd4ac001d0e7416
-      size: 3169
+      md5: ddeb5ae766aa5a4566ea66e656a1fb3e
+      size: 3552
     - path: references.json
       hash: md5
-      md5: ac17f8b66713580103c168e4faf34326
-      size: 2977
+      md5: 0b8c787854445193f01e0779a929bfc3
+      size: 4494
     outs:
     - path: corpus.json
       hash: md5
-      md5: 36f0e5d41335627c17023eb6d5d801d1
-      size: 9226
+      md5: ef584ceea5f85ccb2dfa27f978e34580
+      size: 16621

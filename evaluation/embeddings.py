@@ -38,7 +38,8 @@ def rank(corpus):
     threshold = float((scores[:2].diagonal().min() + scores[2:].max()) / 2)
 
     events = corpus["events"]
-    passages = ["passage: " + " ".join([e["title"], e.get("location", {}).get("city", ""), e["summary"]])
+    passages = ["passage: " + " ".join([e["title"], e.get("location", {}).get("city", ""), e["summary"],
+                                       e.get("search_titles", "")]).rstrip()
                 for e in events]
     vectors = encode(model, tokenizer, passages + ["query: " + q["text"] for q in corpus["queries"]])
     similarities = vectors[len(events):] @ vectors[:len(events)].T

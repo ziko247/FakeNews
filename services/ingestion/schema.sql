@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS events (
     disputed_claims jsonb NOT NULL
 );
 
+ALTER TABLE events ADD COLUMN IF NOT EXISTS search_titles text NOT NULL DEFAULT '';
+
 CREATE TABLE IF NOT EXISTS media (
     id text PRIMARY KEY,
     name text NOT NULL,
@@ -61,4 +63,19 @@ CREATE TABLE IF NOT EXISTS collection_requests (
         CHECK (status IN ('queued', 'review', 'published', 'empty', 'failed')),
     event_key text,
     UNIQUE (query, country_code)
+);
+
+CREATE TABLE IF NOT EXISTS feed_state (
+    url text PRIMARY KEY,
+    attempted_at timestamptz NOT NULL,
+    next_attempt timestamptz NOT NULL,
+    last_success timestamptz,
+    item_count integer,
+    error text
+);
+
+CREATE TABLE IF NOT EXISTS feed_matches (
+    request_id uuid REFERENCES collection_requests ON DELETE CASCADE,
+    url text NOT NULL,
+    PRIMARY KEY (request_id, url)
 );

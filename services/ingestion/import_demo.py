@@ -17,6 +17,7 @@ SCHEMAS = {
     "events": pa.DataFrameSchema({
         "id": TEXT,
         "title": TEXT,
+        "search_titles": pa.Column(str),
         "date": DATE,
         "city": TEXT,
         "country_code": pa.Column(str, COUNTRY),
@@ -57,6 +58,7 @@ def validate_corpus(corpus):
     normalized_events = []
     for event in tables["events"]:
         row = event.copy()
+        row.setdefault("search_titles", "")
         location = row.pop("location")
         row["city"] = location["city"]
         row["country_code"] = location["country_code"]
@@ -64,7 +66,12 @@ def validate_corpus(corpus):
     tables["events"] = normalized_events
 
     for name, schema in SCHEMAS.items():
-        schema.validate(pd.DataFrame(tables[name]), lazy=True)
+        frame = pd.DataFrame(tables[name])
+        # pandas infère « object » quand toute la colonne facultative est inconnue.
+        for column in ("country_code", "reporting_credit"):
+            if column in frame and frame[column].isna().all():
+                frame[column] = frame[column].astype("string")
+        schema.validate(frame, lazy=True)
 
     for event in tables["events"]:
         covered = {
@@ -96,12 +103,12 @@ def write_catalog(connection, language, tables):
     with connection.transaction(), connection.cursor() as cursor:
         cursor.execute(schema_path.read_text(encoding="utf-8"))
         cursor.executemany("""
-            INSERT INTO events (id, title, event_date, city, country_code, concerned_country_codes,
+            INSERT INTO events (id, title, search_titles, event_date, city, country_code, concerned_country_codes,
                                 summary, annotation_language, reported_in_common, disputed_claims)
-            VALUES (%(id)s, %(title)s, %(date)s, %(city)s, %(country_code)s, %(concerned_country_codes)s,
+            VALUES (%(id)s, %(title)s, %(search_titles)s, %(date)s, %(city)s, %(country_code)s, %(concerned_country_codes)s,
                     %(summary)s, %(annotation_language)s, %(reported_in_common)s, %(disputed_claims)s)
             ON CONFLICT (id) DO UPDATE SET title = excluded.title, event_date = excluded.event_date,
-                city = excluded.city, country_code = excluded.country_code,
+                city = excluded.city, country_code = excluded.country_code, search_titles = excluded.search_titles,
                 concerned_country_codes = excluded.concerned_country_codes, summary = excluded.summary,
                 annotation_language = excluded.annotation_language, reported_in_common = excluded.reported_in_common,
                 disputed_claims = excluded.disputed_claims

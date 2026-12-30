@@ -16,6 +16,11 @@ def get_json(path):
 
 
 class CatalogAPITest(unittest.TestCase):
+    def test_multilingual_reko(self):
+        for query in ["Reko Diq investigation", "مؤتمر صحفي في إسلام آباد"]:
+            with self.subTest(query=query):
+                self.assertEqual(get_json(f"/search?{urlencode({'q': query})}")["events"][0]["id"], PILOT)
+
     def test_shared_collection(self):
         def submit(payload):
             request = Request(BASE_URL + "/collections", json.dumps(payload).encode(),

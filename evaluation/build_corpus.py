@@ -20,6 +20,13 @@ def build_corpus():
     corpus["media"].append(amu["media"])
     corpus["articles"].append(amu["article"])
     corpus["coverages"].append(amu["coverage"])
+    media = {m["id"]: m for m in corpus["media"]}
+    for filename in ("baltimore_bridge.json", "paris_opening.json"):
+        dossier = read(DEMO / "targeted" / filename)
+        for table in ("events", "articles", "coverages"):
+            corpus[table].extend(dossier[table])
+        media.update({m["id"]: m for m in dossier["media"]})
+    corpus["media"] = list(media.values())
     originals = {row["url"]: row["original_url"] for case in followup["cases"]
                  for row in case["results"] if "original_url" in row}
     for article in corpus["articles"]:

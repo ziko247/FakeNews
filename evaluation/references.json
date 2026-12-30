@@ -1,8 +1,9 @@
 {
-  "origin": "Épisodes décrits dans tasks/plan.md et data/demo/source_benchmark.json. Requêtes de démonstration rédigées pour ce jeu, sans journaux utilisateurs.",
+  "origin": "Épisodes du plan et dossiers annotés de data/demo. Titres de recherche traduits et requêtes de démonstration rédigés pour le projet, sans journaux utilisateurs.",
   "evaluation_only": [
     {
       "id": "reko-diq-diplomates",
+      "search_titles": "Pakistan briefs diplomats about the Reko Diq attack | إحاطة باكستان للدبلوماسيين حول هجوم ريكو ديق",
       "title": "Reko Diq, briefing du Pakistan aux diplomates",
       "summary": "Les autorités pakistanaises présentent leur position sur l’attaque de la mine de Reko Diq aux représentants diplomatiques.",
       "annotation_basis": "url",
@@ -10,12 +11,14 @@
     },
     {
       "id": "tokyo-oshiage-derailment-2026-12-23",
+      "search_titles": "Train derailment on Tokyo’s Keisei Oshiage line | خروج قطار عن مساره على خط أوشياغي في طوكيو",
       "title": "Déraillement sur la ligne Keisei Oshiage à Tokyo",
       "summary": "Un train déraille à Tokyo le 23 décembre 2026 sur la ligne Oshiage de la compagnie Keisei.",
       "annotation_basis": "reference_urls"
     },
     {
       "id": "tokyo-oshiage-travaux",
+      "search_titles": "Rail repairs to restore service on Tokyo’s Keisei Oshiage line | أعمال إصلاح لاستئناف حركة القطارات على خط أوشياغي في طوكيو",
       "title": "Tokyo, travaux de remise en service sur la ligne Oshiage",
       "summary": "Les travaux concernent le rétablissement du trafic ferroviaire après le déraillement sur la ligne Keisei Oshiage.",
       "annotation_basis": "indexed_title",
@@ -34,6 +37,14 @@
     {"language": "fr", "text": "Briefing sur Reko Diq", "expected_ids": ["reko-diq-briefing-2026-12-21", "reko-diq-diplomates"]},
     {"language": "en", "text": "Keisei Oshiage line news", "expected_ids": ["tokyo-oshiage-derailment-2026-12-23", "tokyo-oshiage-travaux"]},
     {"language": "fr", "text": "Éruption volcanique en Islande", "expected_ids": []},
-    {"language": "en", "text": "New metro line opens in Paris", "expected_ids": []}
+    {"language": "en", "text": "New metro line opens in Paris", "expected_ids": []},
+    {"language": "fr", "text": "Un navire percute le pont de Baltimore", "expected_ids": ["baltimore-pont-2024-03-26"]},
+    {"language": "en", "text": "Ship hits bridge in Baltimore", "expected_ids": ["baltimore-pont-2024-03-26"]},
+    {"language": "ar", "text": "سقوط جسر بعد حادث سفينة في بالتيمور", "expected_ids": ["baltimore-pont-2024-03-26"]},
+    {"language": "fr", "text": "Défilé olympique sur la Seine", "expected_ids": ["paris-ouverture-jo-2024-07-26"]},
+    {"language": "en", "text": "Where did the Paris Olympics opening ceremony take place?", "expected_ids": ["paris-ouverture-jo-2024-07-26"]},
+    {"language": "ar", "text": "افتتاح الأولمبياد على نهر السين في باريس", "expected_ids": ["paris-ouverture-jo-2024-07-26"]},
+    {"language": "ar", "text": "انتخابات بلدية في المغرب", "expected_ids": []},
+    {"language": "fr", "text": "Finale de tennis à Paris", "expected_ids": []}
   ]
 }

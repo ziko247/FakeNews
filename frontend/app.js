@@ -85,14 +85,15 @@ function showFeedHeader() {
 function collectionRequest(payload, label) {
   const box = element("div", undefined, "collection");
   const button = element("button", label);
-  const message = element("p", "Démonstration sur des dossiers enregistrés.", "meta");
+  const message = element("p", payload.q ? "Recherche dans les dossiers et les titres RSS collectés."
+    : "Recherche parmi les médias dont le pays est vérifié.", "meta");
   let requestId;
   message.setAttribute("role", "status");
   const states = {
     queued: "Demande enregistrée. En attente du prochain passage d’Airflow.",
     review: "Sources trouvées. La publication attend une vérification éditoriale.",
     published: "La fiche a été publiée.",
-    empty: "Aucune nouvelle source correspondante dans les dossiers enregistrés.",
+    empty: "Aucune source correspondante dans les données disponibles.",
     failed: "La collecte a échoué. Tu peux réessayer.",
   };
   async function update(id, attempts = 0) {
@@ -109,6 +110,7 @@ function collectionRequest(payload, label) {
       requestId = job.id;
       message.textContent = states[job.status];
       if (job.status === "published") {
+        if (job.event_id && !eventId) message.append(" ", link("Ouvrir la fiche", eventUrl(job.event_id)));
         button.replaceWith(link(searchQuery && !eventId ? "Relancer la recherche" : "Actualiser la fiche",
           window.location.href));
       } else if (job.status === "queued" && attempts < 24) {
@@ -116,9 +118,9 @@ function collectionRequest(payload, label) {
       } else if (job.status === "queued" || job.status === "review") {
         button.textContent = "Vérifier l’état";
         button.disabled = false;
-      } else if (job.status === "failed") {
+      } else if (job.status === "failed" || (job.status === "empty" && payload.q)) {
         requestId = undefined;
-        button.textContent = "Réessayer";
+        button.textContent = job.status === "empty" ? "Vérifier les nouveaux titres" : "Réessayer";
         button.disabled = false;
       }
     } catch {

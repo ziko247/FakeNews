@@ -2,6 +2,7 @@
   "annotation_language": "fr",
   "events": [{
     "id": "baltimore-pont-2024-03-26",
+    "search_titles": "Baltimore Key Bridge collapse after cargo ship collision | انهيار جسر بالتيمور بعد اصطدام سفينة شحن",
     "title": "Effondrement du pont Francis Scott Key à Baltimore",
     "date": "2024-03-26",
     "location": {"city": "Baltimore", "country_code": "US"},

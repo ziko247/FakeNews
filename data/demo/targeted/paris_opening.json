@@ -2,6 +2,7 @@
   "annotation_language": "fr",
   "events": [{
     "id": "paris-ouverture-jo-2024-07-26",
+    "search_titles": "Paris 2024 Olympic Games opening ceremony on the Seine | حفل افتتاح الألعاب الأولمبية في باريس على نهر السين",
     "title": "Ouverture des JO de Paris 2024 sur la Seine",
     "date": "2024-07-26",
     "location": {"city": "Paris", "country_code": "FR"},

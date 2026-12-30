@@ -8,15 +8,15 @@ class CorpusTest(unittest.TestCase):
         corpus = read(HERE / "corpus.json")
         self.assertEqual(corpus, build_corpus())
         validate(corpus)
-        self.assertEqual(len(corpus["coverages"]), 4)
-        self.assertEqual({m["country_code"] for m in corpus["media"]}, {"PK", "IN", "AU", "US"})
+        self.assertEqual(len(corpus["coverages"]), 8)
+        self.assertEqual({m["country_code"] for m in corpus["media"]}, {"PK", "IN", "AU", "US", "GB", "FR"})
         self.assertEqual(sum(bool(a.get("original_url")) for a in corpus["articles"]), 1)
 
     def test_reference_queries(self):
         corpus = read(HERE / "corpus.json")
         queries = corpus["queries"]
-        self.assertEqual(len({q["text"] for q in queries}), 12)
-        self.assertEqual(sum(not q["expected_ids"] for q in queries), 2)
+        self.assertEqual(len({q["text"] for q in queries}), 20)
+        self.assertEqual(sum(not q["expected_ids"] for q in queries), 4)
         ambiguous = [set(q["expected_ids"]) for q in queries if len(q["expected_ids"]) > 1]
         self.assertCountEqual(ambiguous, [
             {"reko-diq-briefing-2026-12-21", "reko-diq-diplomates"},

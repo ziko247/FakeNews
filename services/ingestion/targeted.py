@@ -1,8 +1,9 @@
-"""Traiter les demandes sur les dossiers enregistrés, puis publier sur commande."""
+"""Chercher dans les dossiers et les titres RSS, puis publier sur commande."""
 import argparse
 import json
 import logging
 from pathlib import Path
+from uuid import UUID
 
 import psycopg
 
@@ -22,7 +23,8 @@ def collect(connection, query, country):
             if event["id"] != query:
                 continue
         else:
-            document = " ".join([event["title"], event["location"]["city"], event["summary"]])
+            document = " ".join([event["title"], event["location"]["city"], event["summary"],
+                                 event.get("search_titles", "")])
             matches, = connection.execute(
                 "SELECT to_tsvector('french', %s) @@ plainto_tsquery('french', %s)", (document, query)
             ).fetchone()
@@ -62,6 +64,17 @@ def process_pending(connection):
                 with connection.transaction():
                     event_key = collect(connection, query, country)
                     status = "review" if event_key else "empty"
+                    if not event_key and not country:
+                        # On ne déduit jamais le pays du média de la langue du flux.
+                        matches = connection.execute("""
+                            INSERT INTO feed_matches (request_id, url)
+                            SELECT %s, url FROM coverage_candidates
+                            WHERE provider='global_voices' AND observed_at > now() - interval '7 days'
+                              AND to_tsvector('simple', title) @@ plainto_tsquery('simple', %s)
+                            ORDER BY published_at DESC LIMIT 10 ON CONFLICT DO NOTHING
+                        """, (request_id, query))
+                        if matches.rowcount:
+                            status = "review"
                     if event_key and not country and connection.execute(
                         "SELECT 1 FROM events WHERE id = %s", (event_key,)
                     ).fetchone():
@@ -76,12 +89,47 @@ def process_pending(connection):
     return failures
 
 
-def publish(connection, path):
+def check_feed_review(connection, request_id, tables):
+    event, = tables["events"]
+    media, = tables["media"]
+    article, = tables["articles"]
+    coverage, = tables["coverages"]
+    # Les trois éditions ont le même éditeur. Une seule contribution par fiche.
+    if (media != {"id": "global-voices", "name": "Global Voices", "country_code": None}
+            or article["media_id"] != media["id"] or coverage["article_id"] != article["id"]
+            or coverage["event_id"] != event["id"]):
+        raise ValueError("Rattachement Global Voices invalide.")
+    match = connection.execute("""
+        SELECT c.title, c.language FROM collection_requests r
+        JOIN feed_matches m ON m.request_id=r.id
+        JOIN coverage_candidates c ON c.url=m.url AND c.provider='global_voices'
+        WHERE r.id=%s AND r.status='review' AND r.event_key IS NULL AND m.url=%s FOR UPDATE OF r
+    """, (request_id, article["url"])).fetchone()
+    if match != (article["title"], article["language"]):
+        raise ValueError("La revue doit reprendre le candidat RSS de la demande.")
+    # write_catalog sait aussi mettre à jour les dossiers de démo. Ici, création uniquement.
+    connection.execute("LOCK TABLE events, media, articles IN SHARE ROW EXCLUSIVE MODE")
+    if connection.execute("""
+        SELECT 1 FROM events WHERE id=%s
+        UNION ALL SELECT 1 FROM articles WHERE id=%s OR url=%s
+        UNION ALL SELECT 1 FROM media WHERE id=%s AND (name<>%s OR country_code IS NOT NULL)
+    """, (event["id"], article["id"], article["url"], media["id"], media["name"])).fetchone():
+        raise ValueError("La revue RSS ne peut pas remplacer une publication existante.")
+
+
+def publish(connection, path, request_id=None):
     from import_demo import validate_corpus, write_catalog
 
     corpus = json.loads(path.read_text(encoding="utf-8"))
     event, = corpus["events"]
     with connection.transaction():
+        if request_id:
+            language, tables = validate_corpus(corpus)
+            check_feed_review(connection, request_id, tables)
+            write_catalog(connection, language, tables)
+            connection.execute("UPDATE collection_requests SET status='published', event_key=%s WHERE id=%s",
+                               (event["id"], request_id))
+            return
         jobs = connection.execute("""
             SELECT id FROM collection_requests
             WHERE event_key = %s AND country_code = '' AND status = 'review' FOR UPDATE
@@ -100,10 +148,13 @@ def publish(connection, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", type=Path, help="Dossier relu à publier")
+    parser.add_argument("--request", type=UUID, help="Identifiant de la demande RSS relue")
     args = parser.parse_args()
+    if args.request and not args.publish:
+        parser.error("--request nécessite --publish")
     with psycopg.connect() as connection:
         if args.publish:
-            publish(connection, args.publish)
+            publish(connection, args.publish, args.request)
             print("Dossier publié.")
         elif process_pending(connection):
             raise RuntimeError("Au moins une collecte a échoué.")

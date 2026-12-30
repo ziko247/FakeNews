@@ -1,4 +1,5 @@
 """Lancer depuis la racine du dépôt, après restauration du corpus DVC."""
+import argparse
 import hashlib
 import json
 import subprocess
@@ -46,7 +47,7 @@ def drift_report(corpus):
     heading = (
         '<header lang="fr" style="font:16px sans-serif;padding:16px">'
         '<h1>FakeNews · Langues et pays des médias</h1>'
-        '<p>Le rapport compare les 4 articles de la fiche Reko Diq à 4 observations simulées.</p>'
+        f'<p>Le rapport compare {len(reference)} articles de référence à {len(current)} observations simulées.</p>'
         '<p>Distance de Jensen-Shannon, seuil de démonstration de 0,1. '
         'Ce test ne mesure aucune évolution réelle de la presse.</p></header>'
     )
@@ -56,15 +57,21 @@ def drift_report(corpus):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--without-search-titles", action="store_true", help="Ignorer les variantes EN et AR.")
+    args = parser.parse_args()
     data = (HERE / "corpus.json").read_bytes()
     lock = yaml.safe_load((HERE / "dvc.lock").read_text(encoding="utf-8"))
     version = lock["stages"]["corpus"]["outs"][0]["md5"]
     if hashlib.md5(data).hexdigest() != version:
         raise ValueError("Le corpus diffère de dvc.lock. Restaurer la version DVC avant l’évaluation.")
     corpus = json.loads(data)
+    if args.without_search_titles:
+        for event in corpus["events"]:
+            event.pop("search_titles", None)
     postgres = json.loads(subprocess.check_output(
         ["docker", "compose", "exec", "-T", "search", "python", "-c",
-         (HERE / "postgres_rank.py").read_text(encoding="utf-8")], input=data))
+         (HERE / "postgres_rank.py").read_text(encoding="utf-8")], input=json.dumps(corpus).encode()))
     semantic, threshold = embeddings.rank(corpus)
     drift = drift_report(corpus)
     for metric in drift["metrics"]:
@@ -82,6 +89,7 @@ def main():
         metrics, details = measure(corpus["queries"], ranking)
         with mlflow.start_run(run_name=name) as run:
             mlflow.log_params({"dvc_md5": version, "git_base": commit, "k": 3,
+                               "search_titles": "none" if args.without_search_titles else "en,ar",
                                "queries": len(details), "events": len(corpus["events"]), **params})
             mlflow.log_metrics(metrics)
             mlflow.log_dict({"queries": details}, "results.json")

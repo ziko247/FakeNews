@@ -8,5 +8,6 @@ COPY import_candidates.py test_import_candidates.py ./
 COPY find_coverage.py test_find_coverage.py ./
 COPY publish_coverage.py ./
 COPY targeted.py test_targeted.py ./
+COPY feeds.py test_feeds.py ./
 
 CMD ["python", "import_demo.py", "/data/events.json"]

@@ -135,9 +135,12 @@ def request_collection(request: Phrase | MissingCountry):
             return connection.execute("""
                 INSERT INTO collection_requests (query, country_code) VALUES (%s, %s)
                 ON CONFLICT (query, country_code) DO UPDATE
-                SET status = CASE WHEN collection_requests.status = 'failed' THEN 'queued'
-                                  ELSE collection_requests.status END
-                RETURNING id, status
+                SET status = CASE WHEN collection_requests.status = 'failed'
+                                  OR (collection_requests.status = 'empty' AND collection_requests.country_code = ''
+                                      AND EXISTS (SELECT 1 FROM feed_state WHERE last_success > collection_requests.requested_at))
+                                  THEN 'queued' ELSE collection_requests.status END,
+                    requested_at = now()
+                RETURNING id, status, CASE WHEN status='published' THEN event_key END AS event_id
             """, (query, country)).fetchone()
     except (psycopg.OperationalError, psycopg.errors.UndefinedTable) as error:
         raise HTTPException(status_code=503, detail="Collecte temporairement indisponible.") from error
@@ -146,8 +149,10 @@ def request_collection(request: Phrase | MissingCountry):
 @app.get("/collections/{request_id}")
 def get_collection(request_id: UUID):
     with read_catalog() as connection:
-        row = connection.execute("SELECT id, status FROM collection_requests WHERE id = %s",
-                                 (request_id,)).fetchone()
+        row = connection.execute("""
+            SELECT id, status, CASE WHEN status='published' THEN event_key END AS event_id
+            FROM collection_requests WHERE id = %s
+        """, (request_id,)).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="Collecte introuvable.")
         return row

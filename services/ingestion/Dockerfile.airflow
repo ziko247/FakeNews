@@ -3,4 +3,4 @@ FROM apache/airflow:3.1.8-python3.12
 COPY requirements.txt /import/
 RUN python -m venv /home/airflow/import-env && \
     /home/airflow/import-env/bin/pip install --no-cache-dir -r /import/requirements.txt
-COPY import_candidates.py schema.sql targeted.py /import/
+COPY import_candidates.py schema.sql targeted.py feeds.py /import/
