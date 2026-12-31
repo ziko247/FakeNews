@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Comparez les récits de plusieurs médias sur les conflits, les catastrophes et les accidents. Retrouvez chaque article à sa source.">
     <title>FakeNews · Fil d’actualité</title>
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/app.js"></script>
@@ -12,13 +13,15 @@
     <header class="masthead">
       <div class="frame masthead-inner">
         <a class="wordmark" href="/">Fake<span>News</span></a>
+        <div id="search"></div>
         <nav aria-label="Navigation principale"><a class="nav-link" href="/">Fil d’actualité</a></nav>
       </div>
     </header>
     <main id="main" class="frame" tabindex="-1">
-      <p id="status" class="status" role="status">Chargement de l’actualité…</p>
+      <p id="status" class="status" role="status"></p>
       <div id="page"></div>
-      <noscript>Activez JavaScript pour afficher le fil et les fiches.</noscript>
+      <noscript>Activez JavaScript pour afficher le fil et les fiches. Le <a href="/api/events">catalogue au format JSON</a> reste disponible.</noscript>
     </main>
+    <footer class="frame"><a class="wordmark" href="/">Fake<span>News</span></a><a href="#main">Haut de page</a></footer>
   </body>
 </html>

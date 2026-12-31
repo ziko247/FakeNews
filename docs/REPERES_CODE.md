@@ -1,6 +1,6 @@
 # FakeNews · Où trouver chaque fonctionnalité dans le code ?
 
-Dans VS Code, ouvrir le dossier **FakeNews**, puis utiliser `Ctrl+P` et saisir par exemple `services/catalog-api/app.py:162`. Si les lignes ont changé, chercher le nom de la fonction avec `Ctrl+F`. Les liens ci-dessous pointent vers la version locale du projet.
+Dans VS Code, ouvrir le dossier **FakeNews**, puis utiliser `Ctrl+P` et saisir par exemple `services/catalog-api/app.py:175`. Si les lignes ont changé, chercher le nom de la fonction avec `Ctrl+F`. Les liens ci-dessous pointent vers la version locale du projet.
 
 ## 1. « Montrez-moi vos microservices »
 
@@ -11,7 +11,7 @@ Ouvrir [compose.yaml](../compose.yaml) à côté du résultat de `docker compose
 | [frontend, L128](../compose.yaml#L128) | [HTML](../frontend/index.html), [CSS](../frontend/styles.css), [JavaScript](../frontend/app.js), [Nginx](../frontend/default.conf) | Le navigateur appelle le port 8080. Nginx sert le site et transmet les requêtes `/api/` à `catalog-api:8000`. |
 | [catalog-api, L107](../compose.yaml#L107) | [app.py, L16](../services/catalog-api/app.py#L16) et [Dockerfile](../services/catalog-api/Dockerfile) | Pydantic décrit les données, FastAPI définit les routes et Uvicorn démarre le serveur. Les routes se testent dans [Swagger UI](http://localhost:8000/docs). |
 | [search, L91](../compose.yaml#L91) | [app.py, L37](../services/search/app.py#L37) et [Dockerfile](../services/search/Dockerfile) | Cette seconde API classe les événements et renvoie leurs identifiants et leurs scores sur le réseau interne. |
-| [db, L2](../compose.yaml#L2) | [schema.sql](../services/ingestion/schema.sql) et [read_catalog, L93](../services/catalog-api/app.py#L93) | PostgreSQL conserve les données dans un volume. Psycopg ouvre une transaction de lecture pour que la fiche et ses sources soient cohérentes. |
+| [db, L2](../compose.yaml#L2) | [schema.sql](../services/ingestion/schema.sql) et [read_catalog, L97](../services/catalog-api/app.py#L97) | PostgreSQL conserve les données dans un volume. Psycopg ouvre une transaction de lecture pour que la fiche et ses sources soient cohérentes. |
 | [ingestion, L16](../compose.yaml#L16) | [Dockerfile](../services/ingestion/Dockerfile) et [import_demo.py, L139](../services/ingestion/import_demo.py#L139) | Ce conteneur exécute une commande puis s’arrête. Par défaut, il importe le dossier pilote. |
 | [airflow, L30](../compose.yaml#L30) | [Dockerfile.airflow](../services/ingestion/Dockerfile.airflow) et [dossier des DAG](../infra/airflow/dags/) | Les scripts d’import sont copiés dans l’image. Compose monte les définitions des tâches dans `/dags`. |
 | [pushgateway, L59](../compose.yaml#L59), [prometheus, L66](../compose.yaml#L66), [grafana, L76](../compose.yaml#L76) | [Configuration de supervision](../infra/monitoring/) | Ces trois conteneurs conservent, collectent et affichent les mesures détaillées en section 4. |
@@ -24,20 +24,24 @@ Chercher [pont Baltimore](http://localhost:8080/?q=pont%20Baltimore). Dans le na
 
 | Étape | Où placer le curseur | Ce que fait le code |
 | --- | --- | --- |
-| Saisie | [showFeedHeader, L55](../frontend/app.js#L55) puis [choix de la route, L259](../frontend/app.js#L259) | Le formulaire écrit la phrase dans le paramètre `q`. Le navigateur choisit entre le fil, la recherche et la fiche. |
-| Passage entre les API | [search_catalog, L162](../services/catalog-api/app.py#L162) | Montrer `urlopen` à la ligne 166. Le catalogue demande le classement à `http://search:8000/search`, puis charge les événements dans cet ordre. |
+| Saisie | [showFeedHeader, L72](../frontend/app.js#L72) puis [choix de la route, L334](../frontend/app.js#L334) | Le formulaire écrit la phrase dans le paramètre `q`. Le navigateur choisit entre le fil, la recherche et la fiche. |
+| Passage entre les API | [search_catalog, L175](../services/catalog-api/app.py#L175) | Montrer `urlopen` à la ligne 179. Le catalogue demande le classement à `http://search:8000/search`, puis charge les événements dans cet ordre. |
 | Classement | [SEARCH_EVENTS, L12](../services/search/app.py#L12) | PostgreSQL transforme la phrase et les textes en termes avec `to_tsvector`. Le score ajoute trois points par terme trouvé dans le titre ou la ville. Les variantes anglaises et arabes viennent du champ `search_titles` des [dossiers annotés](../data/demo/events.json). |
-| Fil et pagination | [list_events, L104](../services/catalog-api/app.py#L104) et [showFeed, L140](../frontend/app.js#L140) | Le fil trie les événements par date. Le catalogue lit une ligne supplémentaire pour savoir si une page suivante existe. Cette route fonctionne même si `search` est arrêté. |
-| Fiche commune | [eventUrl, L35](../frontend/app.js#L35), [get_event, L185](../services/catalog-api/app.py#L185) et [showEvent, L229](../frontend/app.js#L229) | Un clic depuis le fil ou la recherche transmet le même identifiant. La route `GET /events/{event_id}` joint les couvertures, les articles et les médias. |
-| Erreur | [Fin de app.js](../frontend/app.js#L259) | Le site distingue une fiche introuvable d’un service indisponible et propose de réessayer en cas de panne. |
+| Fil et pagination | [list_events, L118](../services/catalog-api/app.py#L118) et [showFeed, L193](../frontend/app.js#L193) | Le fil trie les événements par date. [FEED_SELECT](../services/catalog-api/app.py#L107) récupère les noms des médias. [Les rubriques](../frontend/app.js#L8) regroupent les dossiers de la page par préfixe d’identifiant. Le catalogue lit une ligne supplémentaire pour savoir si une page suivante existe. Cette route fonctionne même si `search` est arrêté. |
+| Fiche commune | [eventUrl, L48](../frontend/app.js#L48), [get_event, L195](../services/catalog-api/app.py#L195) et [showEvent, L306](../frontend/app.js#L306) | Un clic depuis le fil ou la recherche transmet le même identifiant. La route `GET /events/{event_id}` joint les couvertures, les articles et les médias. |
+| Erreur | [Fin de app.js](../frontend/app.js#L334) | Le site distingue une fiche introuvable d’un service indisponible et propose de réessayer en cas de panne. |
 
 ### « Qui a rédigé les angles et comment sait-on qu’un pays manque ? »
 
-Ouvrir [events.json](../data/demo/events.json) et chercher `disputed_claims`, `attributed_to` et `article_ids`. Les annotations sont rédigées à la main. [validate_corpus](../services/ingestion/import_demo.py#L52) contrôle l’attribution et les références. [showComparison](../frontend/app.js#L188) relie les déclarations aux articles. [showCoverage](../frontend/app.js#L170) affiche l’angle, le média, le lien original et la base de lecture (titre, extrait ou texte).
+Ouvrir [events.json](../data/demo/events.json) et chercher `disputed_claims`, `attributed_to` et `article_ids`. Les annotations sont rédigées à la main. [validate_corpus](../services/ingestion/import_demo.py#L52) contrôle l’attribution et les références. [showComparison](../frontend/app.js#L265) relie les déclarations aux articles. [showCoverage](../frontend/app.js#L247) affiche l’angle, le média, le lien original et la base de lecture (titre, extrait ou texte).
 
-À la fin de [get_event](../services/catalog-api/app.py#L185), comparer `concerned_country_codes` et `covered_countries`. Le second ensemble vient des médias. Dans la [revue Amu TV](../data/demo/approved_amu_coverage.json), le pays est `US`. La [fiche Reko Diq](http://localhost:8080/?event=reko-diq-briefing-2026-12-21) conserve donc la lacune `AF`.
+À la fin de [get_event](../services/catalog-api/app.py#L195), comparer `concerned_country_codes` et `covered_countries`. Le second ensemble vient des médias. Dans la [revue Amu TV](../data/demo/approved_amu_coverage.json), le pays est `US`. La [fiche Reko Diq](http://localhost:8080/?event=reko-diq-briefing-2026-12-21) conserve donc la lacune `AF`.
 
 ## 3. « Où passe un article avant sa publication ? »
+
+Les [18 nouveaux dossiers](../data/demo/dossiers.json) passent par l’import éditorial de [import_demo.py](../services/ingestion/import_demo.py). Pour examiner une attribution, chercher `minab-2026-02-28`, puis suivre les `article_ids` jusque dans `articles` et `coverages`.
+
+[Publication automatique](../services/ingestion/targeted.py#L63) ajoute les angles relus à l’import et à chaque passage de `collect_requests`. Le couple fiche et URL évite les doublons.
 
 Dans [Airflow](http://localhost:8081), ouvrir une exécution et ses journaux. Dans le code du DAG, repérer `subprocess.run` pour retrouver le script Python réellement exécuté.
 
@@ -45,9 +49,9 @@ Dans [Airflow](http://localhost:8081), ouvrir une exécution et ses journaux. Da
 | --- | --- | --- |
 | Lot GDELT | [import_gdelt.py, L34](../infra/airflow/dags/import_gdelt.py#L34) appelle [import_candidates.py](../services/ingestion/import_candidates.py) tous les jours. | Il lit [source_benchmark.json](../data/demo/source_benchmark.json). Le paramètre `simuler_echec` sélectionne un fichier absent. Airflow réessaie une fois après dix secondes. |
 | Flux RSS réels | [collect_rss.py, L10](../infra/airflow/dags/collect_rss.py#L10) appelle [feeds.py](../services/ingestion/feeds.py). | [fetch](../services/ingestion/feeds.py#L25) récupère les flux Global Voices avec urllib et [parse_feed](../services/ingestion/feeds.py#L31) lit le XML avec defusedxml. [refresh, L65](../services/ingestion/feeds.py#L65) réserve six heures par édition avant l’appel. [retry_after, L52](../services/ingestion/feeds.py#L52) tient compte du délai demandé par le fournisseur. Le DAG reste en pause après l’essai. |
-| Demande du lecteur | [collect_requests.py, L16](../infra/airflow/dags/collect_requests.py#L16) appelle [process_pending, L52](../services/ingestion/targeted.py#L52) chaque minute. | `FOR UPDATE SKIP LOCKED` évite que deux traitements prennent la même demande. [collect](../services/ingestion/targeted.py#L14) consulte les dossiers enregistrés. Pour une phrase sans résultat, le traitement consulte aussi les titres RSS observés depuis sept jours. |
+| Demande du lecteur | [collect_requests.py, L16](../infra/airflow/dags/collect_requests.py#L16) appelle [process_pending, L97](../services/ingestion/targeted.py#L97) chaque minute. | `FOR UPDATE SKIP LOCKED` évite que deux traitements prennent la même demande. [collect](../services/ingestion/targeted.py#L16) consulte les [candidats par pays](../data/demo/targeted/local_sources.json) et les dossiers enregistrés. Pour une phrase sans résultat, le traitement consulte aussi les titres RSS observés depuis sept jours. |
 
-Le bouton [collectionRequest, L85](../frontend/app.js#L85) appelle [POST /collections](../services/catalog-api/app.py#L124). Le serveur renvoie un identifiant et le statut HTTP 202. Le site consulte ensuite [GET /collections/{request_id}](../services/catalog-api/app.py#L149). Une demande peut passer de `queued` à `review`, puis à `published` après validation humaine. Les autres issues sont `empty` et `failed`.
+Le bouton [collectionRequest, L95](../frontend/app.js#L95) appelle [POST /collections](../services/catalog-api/app.py#L135). Le serveur renvoie un identifiant et le statut HTTP 202. Le site consulte ensuite [GET /collections/{request_id}](../services/catalog-api/app.py#L162). Une demande peut passer de `queued` à `review`, puis à `published` après validation humaine. Les autres issues sont `empty` et `failed`.
 
 ### « Où empêchez-vous les doublons ? »
 
@@ -56,15 +60,15 @@ Le bouton [collectionRequest, L85](../frontend/app.js#L85) appelle [POST /collec
 | Colonne manquante ou URL invalide | [CANDIDATE_SCHEMA, L25](../services/ingestion/import_candidates.py#L25) définit les règles Pandera. [normalize_batch, L109](../services/ingestion/import_candidates.py#L109) construit le tableau pandas et le valide avant l’écriture. |
 | Même lot importé deux fois | La [clé primaire SQL](../services/ingestion/schema.sql#L40) porte sur `provider, event_key, url`. [ON CONFLICT, L144](../services/ingestion/import_candidates.py#L144) met à jour le rattachement existant. Le lot de démonstration conserve cinq rattachements GDELT. |
 | Deux URL reprennent la même dépêche | Chercher `original_url` dans [coverage_followup.json](../data/demo/coverage_followup.json). [publish_coverage, L15](../services/ingestion/publish_coverage.py#L15) compare les origines renseignées avant d’ajouter une couverture. Si la provenance manque, une vérification humaine reste nécessaire. |
-| Deux demandes identiques | La [contrainte UNIQUE](../services/ingestion/schema.sql#L57) associe la requête normalisée et le pays. [request_collection](../services/catalog-api/app.py#L125) réutilise le suivi existant. |
+| Deux demandes identiques | La [contrainte UNIQUE](../services/ingestion/schema.sql#L57) associe la requête normalisée et le pays. [request_collection](../services/catalog-api/app.py#L136) réutilise le suivi existant. |
 
-Pour une nouvelle fiche RSS, [check_feed_review, L92](../services/ingestion/targeted.py#L92) compare le lien, le titre et la langue à la demande. [publish, L120](../services/ingestion/targeted.py#L120) appelle [write_catalog, L94](../services/ingestion/import_demo.py#L94) après relecture. La collecte seule ne remplit pas le fil.
+Pour une nouvelle fiche RSS, [check_feed_review, L137](../services/ingestion/targeted.py#L137) compare le lien, le titre et la langue à la demande. [publish, L165](../services/ingestion/targeted.py#L165) appelle [write_catalog, L94](../services/ingestion/import_demo.py#L94) après relecture. La collecte seule ne remplit pas le fil.
 
 Les essais directs de [GDELT par pays](../services/ingestion/find_coverage.py#L16) et d’[Event Registry / NewsAPI.ai](../services/ingestion/event_registry.py#L50) sont séparés des DAG. Ils ont respectivement rencontré une limite de requêtes HTTP 429 et un refus d’authentification HTTP 401.
 
 ## 4. « D’où viennent les chiffres dans Grafana ? »
 
-1. Dans [catalog-api, L89](../services/catalog-api/app.py#L89) et [search, L10](../services/search/app.py#L10), `Instrumentator` expose les statistiques HTTP sur `/metrics`. Ouvrir les [mesures du catalogue](http://localhost:8000/metrics).
+1. Dans [catalog-api, L93](../services/catalog-api/app.py#L93) et [search, L10](../services/search/app.py#L10), `Instrumentator` expose les statistiques HTTP sur `/metrics`. Ouvrir les [mesures du catalogue](http://localhost:8000/metrics).
 2. Dans [record_result, L8](../infra/airflow/dags/import_gdelt.py#L8), le client Python Prometheus envoie le résultat à Pushgateway. La date du dernier succès change uniquement si la tâche réussit.
 3. Comparer les cibles de [prometheus.yml](../infra/monitoring/prometheus.yml) aux [cibles actives](http://localhost:9090/targets). Grafana reçoit la [source Prometheus](../infra/monitoring/provisioning/datasources/prometheus.yml) et charge le tableau via [default.yml](../infra/monitoring/provisioning/dashboards/default.yml).
 4. Dans le [tableau Grafana](http://localhost:3000/d/fakenews/fakenews), choisir un panneau et retrouver sa requête PromQL dans le JSON. Les lignes [28](../infra/monitoring/dashboards/fakenews.json#L28) et [82](../infra/monitoring/dashboards/fakenews.json#L82) suivent le lot GDELT, la [ligne 121](../infra/monitoring/dashboards/fakenews.json#L121) calcule la latence p95 et la [ligne 160](../infra/monitoring/dashboards/fakenews.json#L160) le taux d’erreurs 5xx.

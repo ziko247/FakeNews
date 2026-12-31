@@ -3,7 +3,17 @@ const status = document.querySelector("#status");
 const params = new URLSearchParams(window.location.search);
 const eventId = params.get("event");
 const searchQuery = (params.get("q") ?? "").trim();
-const pageSize = 20;
+const pageSize = 100;
+const sections = {
+  "Conflits et tensions": ["reko", "cachemire", "minab", "caracas", "gaza", "kakhovka"],
+  "Catastrophes": ["mandalay", "valence", "derna", "haouz", "pazarcik"],
+  "Accidents": ["potomac", "muan", "titan", "adamuz", "ahmedabad", "baltimore"],
+  "Incendies": ["palisades", "crans", "lahaina", "notre"],
+};
+const section = Object.hasOwn(sections, params.get("rubrique")) ? params.get("rubrique") : "";
+function topic(event) {
+  return Object.keys(sections).find(name => sections[name].includes(event.id.split("-")[0])) || "Actualité";
+}
 const requestedOffset = Number(params.get("offset"));
 const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0 ? requestedOffset : 0;
 const countries = new Intl.DisplayNames("fr", { type: "region" });
@@ -28,38 +38,39 @@ function countryName(code) {
   return code ? countries.of(code) : "Pays non renseigné";
 }
 
-function feedUrl(start) {
-  return start ? `/?offset=${start}` : "/";
+function feedUrl(start, name = section) {
+  const query = new URLSearchParams();
+  if (start) query.set("offset", start);
+  if (name) query.set("rubrique", name);
+  return query.size ? `/?${query}` : "/";
 }
 
 function eventUrl(id) {
   const query = new URLSearchParams({ event: id });
   if (searchQuery) query.set("q", searchQuery);
-  else if (offset) query.set("offset", offset);
+  else {
+    if (offset) query.set("offset", offset);
+    if (section) query.set("rubrique", section);
+  }
   return `/?${query}`;
 }
 
 function returnLink() {
   const href = searchQuery ? `/?${new URLSearchParams({ q: searchQuery })}` : feedUrl(offset);
-  return link(searchQuery ? "← Retour aux résultats" : "← Retour au fil", href, "back-link");
+  return link(searchQuery ? "Retour aux résultats" : "Retour au fil", href, "back-link");
 }
 
 function eventMeta(event) {
   const meta = element("p", undefined, "meta");
   const date = element("time", dates.format(new Date(event.date)));
   date.dateTime = event.date;
-  meta.append(date, ` · ${event.location.city}, ${countryName(event.location.country_code)}`);
+  meta.append(element("span", topic(event), "topic"), date,
+    element("span", `${event.location.city}, ${countryName(event.location.country_code)}`));
   return meta;
 }
 
 function showFeedHeader() {
-  if (!searchQuery) document.querySelector(".nav-link").setAttribute("aria-current", "page");
-  const header = element("header", undefined, "feed-heading");
-  header.append(
-    element("h1", "Actualités à comparer"),
-    element("p", "Retrouvez les événements et découvrez comment différents médias les couvrent.", "intro"),
-  );
-
+  if (!searchQuery && !eventId) document.querySelector(".nav-link").setAttribute("aria-current", "page");
   const form = element("form", undefined, "search-form");
   form.action = "/";
   form.setAttribute("role", "search");
@@ -72,31 +83,53 @@ function showFeedHeader() {
   input.maxLength = 250;
   input.required = true;
   input.value = searchQuery;
-  input.placeholder = "Par exemple, une phrase entendue au journal";
+  input.placeholder = "Rechercher un événement, un lieu…";
   const fields = element("div", undefined, "search-fields");
   const submit = element("button", "Rechercher");
   submit.type = "submit";
   fields.append(input, submit);
   form.append(label, fields);
-  header.append(form);
-  page.append(header);
+  document.querySelector("#search").append(form);
 }
 
 function collectionRequest(payload, label) {
   const box = element("div", undefined, "collection");
   const button = element("button", label);
   const message = element("p", payload.q ? "Recherche dans les dossiers et les titres RSS collectés."
-    : "Recherche parmi les médias dont le pays est vérifié.", "meta");
+    : "Aucun média basé dans ce pays ne figure encore dans ce dossier.", "meta");
+  if (payload.country_code) {
+    const country = countryName(payload.country_code);
+    box.append(element("strong", country));
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", country);
+  }
   let requestId;
+  const key = payload.country_code && `collection:${payload.event_id}:${payload.country_code}`;
+  let started;
+  let timer;
+  // Le suivi doit fonctionner même si le navigateur refuse le stockage local.
+  function saveTracking(value) {
+    if (!key) return;
+    try {
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
+    } catch { /* Suivi limité à la page courante. */ }
+  }
   message.setAttribute("role", "status");
   const states = {
-    queued: "Demande enregistrée. En attente du prochain passage d’Airflow.",
-    review: "Sources trouvées. La publication attend une vérification éditoriale.",
+    review: "Source trouvée. Une vérification éditoriale est nécessaire avant publication.",
     published: "La fiche a été publiée.",
-    empty: "Aucune source correspondante dans les données disponibles.",
+    empty: "Recherche terminée. Aucun résultat dans les données locales.",
     failed: "La collecte a échoué. Tu peux réessayer.",
   };
-  async function update(id, attempts = 0) {
+  function action(text) {
+    button.textContent = text;
+    button.disabled = false;
+  }
+  async function update(id) {
+    clearTimeout(timer);
+    timer = undefined;
+    button.disabled = true;
     try {
       const options = { signal: AbortSignal.timeout(10000) };
       if (!id) {
@@ -104,54 +137,98 @@ function collectionRequest(payload, label) {
         options.headers = { "Content-Type": "application/json" };
         options.body = JSON.stringify(payload);
       }
-      const response = await fetch(id ? `/api/collections/${id}` : "/api/collections", options);
+      const response = await fetch(id ? `/api/collections/${id}` : "/api/collections",
+        { ...options, cache: "no-store" });
+      if (id && response.status === 404) {
+        requestId = undefined;
+        saveTracking(null);
+      }
       if (!response.ok) throw new Error();
       const job = await response.json();
       requestId = job.id;
+      saveTracking(["queued", "review"].includes(job.status) ? job.id : null);
+      if (job.status === "queued") {
+        const seconds = Math.floor((Date.now() - started) / 1000);
+        if (seconds >= 90) {
+          message.textContent = "La demande reste en file après 90 s. Vérifie le DAG collect_requests dans Airflow.";
+          action("Vérifier l’état");
+          return;
+        }
+        message.textContent = `En file depuis ${seconds} s. Airflow passe chaque minute. Suivi automatique en cours.`;
+        action("Vérifier l’état");
+        timer = setTimeout(() => update(job.id), 4000);
+        return;
+      }
       message.textContent = states[job.status];
       if (job.status === "published") {
         if (job.event_id && !eventId) message.append(" ", link("Ouvrir la fiche", eventUrl(job.event_id)));
         button.replaceWith(link(searchQuery && !eventId ? "Relancer la recherche" : "Actualiser la fiche",
           window.location.href));
-      } else if (job.status === "queued" && attempts < 24) {
-        setTimeout(() => update(job.id, attempts + 1), 4000);
-      } else if (job.status === "queued" || job.status === "review") {
-        button.textContent = "Vérifier l’état";
-        button.disabled = false;
-      } else if (job.status === "failed" || (job.status === "empty" && payload.q)) {
+      } else if (job.status === "review") {
+        action("Vérifier l’état");
+      } else {
         requestId = undefined;
-        button.textContent = job.status === "empty" ? "Vérifier les nouveaux titres" : "Réessayer";
-        button.disabled = false;
+        action(job.status === "empty" && payload.q ? "Vérifier les nouveaux titres" : "Réessayer");
       }
     } catch {
       message.textContent = "Suivi indisponible. Réessaie dans un instant.";
-      button.disabled = false;
+      action(requestId ? "Vérifier l’état" : "Réessayer");
     }
   }
   button.addEventListener("click", () => {
-    button.disabled = true;
-    message.textContent = "Envoi de la demande…";
+    if (!requestId || !timer) started = Date.now();
+    message.textContent = requestId ? "Vérification…" : "Envoi de la demande…";
     update(requestId);
   });
-  box.append(button, message);
+  box.append(message, button);
+  try { requestId = key && sessionStorage.getItem(key); } catch { /* Stockage désactivé. */ }
+  if (requestId) {
+    started = Date.now();
+    message.textContent = "Reprise du suivi…";
+    update(requestId);
+  }
   return box;
 }
 
 function showFeed(feed) {
+  let events = feed.events;
   if (searchQuery) {
     document.title = "FakeNews · Résultats de recherche";
-    page.append(element("h2", "Résultats de recherche", "result-heading"));
+    page.append(link("Retour au fil", "/", "back-link"), element("h1", `Résultats pour « ${searchQuery} »`, "result-heading"));
+  } else {
+    const nav = element("nav", undefined, "sections");
+    nav.setAttribute("aria-label", "Rubriques");
+    for (const name of ["", ...Object.keys(sections)]) {
+      const tab = link(name || "Tous les dossiers", feedUrl(0, name));
+      if (section === name) tab.setAttribute("aria-current", "page");
+      nav.append(tab);
+    }
+    if (section) events = events.filter(event => topic(event) === section);
+    const title = element("div", undefined, "section-title");
+    title.append(element("h1", section || "À la une"),
+      element("span", `${events.length} dossier${events.length === 1 ? "" : "s"}`, "tally"));
+    page.append(nav, title);
   }
-  const list = element("ul", undefined, "feed-list");
-  for (const event of feed.events) {
+  const lead = !searchQuery && !offset && events.length >= 3;
+  let list = element("ul", undefined, lead ? "front" : "feed-list");
+  page.append(list);
+  for (const [index, event] of events.entries()) {
+    if (lead && index === 3) {
+      list = element("ul", undefined, "feed-list");
+      page.append(element("h2", "Les autres dossiers", "archive"), list);
+    }
     const card = element("li", undefined, "feed-item");
     const heading = element("h2");
     heading.append(link(event.title, eventUrl(event.id)));
-    card.append(eventMeta(event), heading, element("p", event.summary, "summary"));
+    const sources = element("div", undefined, "byline");
+    for (const name of event.media_names) sources.append(element("span", name));
+    card.append(eventMeta(event), heading);
+    if (!lead || index === 0 || index >= 3) card.append(element("p", event.summary, "summary"));
+    card.append(sources);
+    if (lead && index === 0) card.append(element("span", "Comparer les récits", "read"));
     list.append(card);
   }
-  page.append(list);
-  if (!feed.events.length) {
+  if (!events.length) {
     const message = searchQuery ? "Aucun événement trouvé dans le corpus. Essaie avec d’autres mots-clés."
       : "Aucun événement sur cette page.";
     page.append(element("p", message, "notice"));
@@ -170,11 +247,11 @@ function showFeed(feed) {
 function showCoverage(coverage) {
   const card = element("article", undefined, "coverage-card");
   const meta = [countryName(coverage.media.country_code), dates.format(new Date(coverage.publication_date)),
-    languages.of(coverage.language)].join(" · ");
+    languages.of(coverage.language)].join(" / ");
   card.append(element("p", meta, "meta"), element("h3", coverage.media.name), element("p", coverage.angle, "angle"));
 
   const details = element("p", evidenceLabels[coverage.annotation_basis], "evidence");
-  if (coverage.reporting_credit) details.append(` · ${coverage.reporting_credit}`);
+  if (coverage.reporting_credit) details.append(` / ${coverage.reporting_credit}`);
   card.append(details);
   const original = new URL(coverage.url);
   if (original.protocol === "https:" || original.protocol === "http:") {
@@ -239,12 +316,8 @@ function showEvent(event) {
   coverage.append(title);
 
   if (event.missing_coverage_country_codes.length) {
-    const missing = event.missing_coverage_country_codes.map(countryName).join(", ");
-    coverage.append(element("p", `Couverture manquante dans le corpus — ${missing}.`, "notice"));
-    for (const code of event.missing_coverage_country_codes) {
-      coverage.append(collectionRequest({ event_id: event.id, country_code: code },
-        `Chercher une source locale · ${countryName(code)}`));
-    }
+    const countries = event.missing_coverage_country_codes.map(countryName).join(", ");
+    coverage.append(element("p", `Couverture locale manquante pour ces pays : ${countries}. Les sources vérifiées sont ajoutées automatiquement.`, "notice"));
   }
   const cards = element("div", undefined, "coverage-grid");
   for (const item of event.coverages) {
@@ -256,12 +329,13 @@ function showEvent(event) {
   page.append(header, coverage, showComparison(event));
 }
 
+showFeedHeader();
+status.textContent = "Chargement de l’actualité…";
 try {
   let path = `events?limit=${pageSize}&offset=${offset}`;
   if (eventId) {
     path = `events/${encodeURIComponent(eventId)}`;
   } else {
-    showFeedHeader();
     if (searchQuery) {
       status.textContent = "Recherche en cours…";
       path = `search?${new URLSearchParams({ q: searchQuery })}`;

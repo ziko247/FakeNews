@@ -1,0 +1,49 @@
+{
+  "provider": "manual_review",
+  "cases": [
+    {
+      "id": "minab-2026-02-28",
+      "results": [
+        {
+          "source_name": "Iran Press",
+          "provider_source_country": "IR",
+          "title": "Tehran Issues Indictment in Attacks on Iranian Leader, Minab School Students",
+          "url": "https://iranpress.com/content/320127/tehran-issues-indictment-attacks-iranian-leader-minab-school-students",
+          "language": "en",
+          "review_label": "same_episode",
+          "media_id": "iran-press",
+          "article_id": "iran-press-320127",
+          "publication_date": "2026-08-29",
+          "reporting_credit": "Iran Press",
+          "angle": "Dans son suivi judiciaire, Iran Press rapporte que le parquet de Téhéran annonce avoir transmis au tribunal un acte d’accusation concernant la frappe sur l’école."
+        },
+        {
+          "source_name": "CBS News",
+          "provider_source_country": "US",
+          "title": "Iran says a girls' school was hit by a deadly air strike. Here's what we know.",
+          "url": "https://www.cbsnews.com/news/iran-girls-school-alleged-strike/",
+          "language": "en",
+          "review_label": "same_episode",
+          "media_id": "cbs-news",
+          "article_id": "minab-cbs-afp",
+          "publication_date": "2026-03-09",
+          "reporting_credit": "CBS / AFP",
+          "angle": "CBS News explique comment sa rédaction a localisé une vidéo à Minab. Elle attribue aux médias iraniens l’identification du bâtiment comme étant l’école."
+        },
+        {
+          "source_name": "The Times of Israel",
+          "provider_source_country": "IL",
+          "title": "UN body investigating fatal strike on Iranian girls school",
+          "url": "https://www.timesofisrael.com/liveblog_entry/un-body-investigating-fatal-strike-on-iranian-girls-school/",
+          "language": "en",
+          "review_label": "same_episode",
+          "media_id": "times-of-israel",
+          "article_id": "minab-toi-reuters",
+          "publication_date": "2026-03-17",
+          "reporting_credit": "Reuters",
+          "angle": "The Times of Israel reprend une dépêche Reuters sur l’enquête d’un organisme de l’ONU. Reuters précise que les investigations américaines étaient encore en cours."
+        }
+      ]
+    }
+  ]
+}

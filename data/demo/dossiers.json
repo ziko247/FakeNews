@@ -1,0 +1,1135 @@
+{
+  "annotation_language": "fr",
+  "events": [
+    {
+      "id": "minab-2026-02-28",
+      "title": "Une école frappée à Minab, les versions sur l’origine du tir",
+      "date": "2026-02-28",
+      "location": {
+        "city": "Minab",
+        "country_code": "IR"
+      },
+      "concerned_country_codes": [
+        "IR",
+        "US",
+        "IL"
+      ],
+      "search_titles": "Iran school strike Minab girls school bombing | قصف مدرسة البنات في ميناب إيران",
+      "summary": "Une frappe a tué des élèves et des adultes dans une école primaire du sud de l’Iran. En mars, les deux rédactions ont examiné les déclarations américaines à la lumière des images disponibles.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux enquêtes situent la frappe le 28 février à l’école primaire Shajareh Tayyebeh.",
+          "article_ids": [
+            "minab-al-jazeera",
+            "minab-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": [
+        {
+          "topic": "D’où venait le tir ?",
+          "statements": [
+            {
+              "attributed_to": "Donald Trump",
+              "summary": "Le président américain a mis en cause l’Iran, sans présenter de preuve dans la déclaration citée.",
+              "article_ids": [
+                "minab-al-jazeera"
+              ]
+            },
+            {
+              "attributed_to": "The Guardian, analyse de Tess McClure",
+              "summary": "La rédaction relève des indices en faveur d’un tir américain. Elle distingue les images vérifiables des fragments dont la provenance reste à établir.",
+              "article_ids": [
+                "minab-the-guardian"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adamuz-2026-01-18",
+      "title": "Collision de deux trains à grande vitesse en Andalousie",
+      "date": "2026-01-18",
+      "location": {
+        "city": "Adamuz",
+        "country_code": "ES"
+      },
+      "concerned_country_codes": [
+        "ES"
+      ],
+      "search_titles": "Spain high speed train crash Cordoba | حادث قطارين في إسبانيا الأندلس",
+      "summary": "Un train Iryo a déraillé près de Cordoue. Des voitures ont empiété sur la voie d’un train Alvia qui arrivait en sens inverse.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux articles décrivent un déraillement suivi d’une collision près d’Adamuz.",
+          "article_ids": [
+            "adamuz-el-pais",
+            "adamuz-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "caracas-2026-01-03",
+      "title": "Les États-Unis capturent Nicolás Maduro à Caracas",
+      "date": "2026-01-03",
+      "location": {
+        "city": "Caracas",
+        "country_code": "VE"
+      },
+      "concerned_country_codes": [
+        "VE",
+        "US"
+      ],
+      "search_titles": "US raid Venezuela capture Nicolas Maduro | اعتقال نيكولاس مادورو في فنزويلا",
+      "summary": "Les forces américaines ont emmené le président vénézuélien hors du pays. Les deux médias emploient des termes différents pour décrire l’opération.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux récits font état d’une intervention américaine à Caracas et du transfert de Nicolás Maduro sous contrôle américain.",
+          "article_ids": [
+            "caracas-al-jazeera",
+            "caracas-cbs-news"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "crans-2026-01-01",
+      "title": "Incendie meurtrier dans un bar de Crans-Montana",
+      "date": "2026-01-01",
+      "location": {
+        "city": "Crans-Montana",
+        "country_code": "CH"
+      },
+      "concerned_country_codes": [
+        "CH"
+      ],
+      "search_titles": "Swiss bar fire Crans Montana | حريق حانة في سويسرا",
+      "summary": "Un incendie s’est déclaré au Constellation pendant les fêtes du Nouvel An, dans la station suisse du Valais.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux publications décrivent un incendie pendant la fête du Nouvel An dans la station suisse.",
+          "article_ids": [
+            "crans-swi",
+            "crans-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "ahmedabad-2025-06-12",
+      "title": "Vol Air India 171, les familles attendent des réponses",
+      "date": "2025-06-12",
+      "location": {
+        "city": "Ahmedabad",
+        "country_code": "IN"
+      },
+      "concerned_country_codes": [
+        "IN",
+        "GB"
+      ],
+      "search_titles": "Air India flight AI171 crash London Gatwick | تحطم طائرة الخطوط الهندية أحمد آباد",
+      "summary": "Le Boeing à destination de Londres s’est écrasé peu après son décollage. Un an plus tard, les proches des victimes reviennent sur la catastrophe.",
+      "reported_in_common": [
+        {
+          "summary": "Le vol AI171 devait relier Ahmedabad à Londres-Gatwick. Les deux rédactions ont interrogé des proches pour le premier anniversaire.",
+          "article_ids": [
+            "ahmedabad-indian-express",
+            "ahmedabad-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "cachemire-2025-05-10",
+      "title": "Le Pakistan et l’Inde annoncent un cessez-le-feu",
+      "date": "2025-05-10",
+      "location": {
+        "city": "Islamabad",
+        "country_code": "PK"
+      },
+      "concerned_country_codes": [
+        "PK",
+        "IN"
+      ],
+      "search_titles": "India Pakistan ceasefire Kashmir May | وقف إطلاق النار بين الهند وباكستان كشمير",
+      "summary": "Après plusieurs jours d’affrontements, Islamabad et New Delhi annoncent une suspension des opérations militaires. Les récits diffèrent dans la place accordée à Washington.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux médias rapportent l’annonce d’un arrêt des combats le 10 mai.",
+          "article_ids": [
+            "cachemire-dawn",
+            "cachemire-indian-express"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "mandalay-2025-03-28",
+      "title": "Un séisme en Birmanie fait aussi des victimes à Bangkok",
+      "date": "2025-03-28",
+      "location": {
+        "city": "Mandalay",
+        "country_code": "MM"
+      },
+      "concerned_country_codes": [
+        "MM",
+        "TH"
+      ],
+      "search_titles": "Myanmar earthquake Thailand Bangkok | زلزال ميانمار تايلاند بانكوك",
+      "summary": "Une secousse de magnitude 7,7 a frappé le centre du Myanmar. En Thaïlande, un immeuble en construction s’est effondré à Bangkok.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux médias signalent des dégâts en Birmanie et en Thaïlande après la même secousse.",
+          "article_ids": [
+            "mandalay-al-jazeera",
+            "mandalay-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "potomac-2025-01-29",
+      "title": "Collision entre un avion et un hélicoptère au-dessus du Potomac",
+      "date": "2025-01-29",
+      "location": {
+        "city": "Washington",
+        "country_code": "US"
+      },
+      "concerned_country_codes": [
+        "US"
+      ],
+      "search_titles": "Washington DC plane helicopter crash Potomac | تصادم طائرة ومروحية في واشنطن",
+      "summary": "Un avion de ligne en approche de l’aéroport Reagan est entré en collision avec un hélicoptère de l’armée américaine. Les deux appareils sont tombés dans le fleuve.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux récits situent la collision à proximité de l’aéroport Reagan le soir du 29 janvier.",
+          "article_ids": [
+            "potomac-cbs-news",
+            "potomac-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "palisades-2025-01-07",
+      "title": "À Pacific Palisades, le feu gagne les habitations",
+      "date": "2025-01-07",
+      "location": {
+        "city": "Los Angeles",
+        "country_code": "US"
+      },
+      "concerned_country_codes": [
+        "US"
+      ],
+      "search_titles": "Los Angeles California wildfire evacuations | حرائق لوس أنجلوس كاليفورنيا",
+      "summary": "Un incendie poussé par des vents violents a contraint des milliers d’habitants à quitter ce quartier de Los Angeles.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux reportages décrivent des départs en urgence et des maisons détruites à Pacific Palisades.",
+          "article_ids": [
+            "palisades-la-times",
+            "palisades-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "muan-2024-12-29",
+      "title": "Un avion de Jeju Air s’écrase à Muan",
+      "date": "2024-12-29",
+      "location": {
+        "city": "Muan",
+        "country_code": "KR"
+      },
+      "concerned_country_codes": [
+        "KR"
+      ],
+      "search_titles": "South Korea Jeju Air plane crash | تحطم طائرة جيجو في كوريا الجنوبية",
+      "summary": "L’appareil a quitté la piste à l’atterrissage en Corée du Sud. Deux personnes à bord ont survécu.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux articles identifient l’avion accidenté à Muan comme un Boeing 737-800 de Jeju Air.",
+          "article_ids": [
+            "muan-korea-times",
+            "muan-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "valence-2024-10-29",
+      "title": "Des crues soudaines dévastent la région de Valence",
+      "date": "2024-10-29",
+      "location": {
+        "city": "Valence",
+        "country_code": "ES"
+      },
+      "concerned_country_codes": [
+        "ES"
+      ],
+      "search_titles": "Spain Valencia floods Paiporta DANA | فيضانات فالنسيا إسبانيا",
+      "summary": "Des pluies torrentielles ont provoqué des inondations dans l’est de l’Espagne. À Paiporta, des habitants racontent avoir reçu l’alerte alors que l’eau montait déjà.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux récits décrivent des rues submergées et des véhicules emportés dans la région de Valence.",
+          "article_ids": [
+            "valence-el-pais",
+            "valence-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "gaza-2023-10-17",
+      "title": "Explosion à l’hôpital Al-Ahli, les premières versions divergent",
+      "date": "2023-10-17",
+      "location": {
+        "city": "Gaza",
+        "country_code": "PS"
+      },
+      "concerned_country_codes": [
+        "PS",
+        "IL"
+      ],
+      "search_titles": "Gaza Al Ahli hospital blast Israel | انفجار المستشفى الأهلي المعمداني في غزة",
+      "summary": "Une explosion a fait de nombreuses victimes dans l’enceinte de l’hôpital à Gaza. Cette fiche compare les versions publiées les 17 et 18 octobre, sans conclure sur l’origine du projectile.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux articles rapportent une explosion meurtrière dans l’enceinte de l’hôpital et des accusations contradictoires.",
+          "article_ids": [
+            "gaza-the-guardian",
+            "gaza-al-jazeera"
+          ]
+        }
+      ],
+      "disputed_claims": [
+        {
+          "topic": "Qui est à l’origine de l’explosion ?",
+          "statements": [
+            {
+              "attributed_to": "Ministère de la santé de Gaza",
+              "summary": "Le ministère a attribué l’explosion à une frappe israélienne.",
+              "article_ids": [
+                "gaza-the-guardian"
+              ]
+            },
+            {
+              "attributed_to": "Armée israélienne",
+              "summary": "L’armée a rejeté cette accusation et mis en cause un tir de roquette du Jihad islamique palestinien.",
+              "article_ids": [
+                "gaza-the-guardian"
+              ]
+            },
+            {
+              "attributed_to": "Jihad islamique palestinien",
+              "summary": "Le groupe a démenti être à l’origine de l’explosion.",
+              "article_ids": [
+                "gaza-the-guardian"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "derna-2023-09-11",
+      "title": "Deux barrages cèdent au-dessus de Derna",
+      "date": "2023-09-11",
+      "location": {
+        "city": "Derna",
+        "country_code": "LY"
+      },
+      "concerned_country_codes": [
+        "LY"
+      ],
+      "search_titles": "Libya Derna dam collapse storm Daniel floods | فيضانات درنة ليبيا انهيار سدين عاصفة دانيال",
+      "summary": "Dans l’est de la Libye, les pluies de la tempête Daniel ont gonflé le cours d’eau qui traverse la ville. La crue a emporté des quartiers entiers.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux médias relient les inondations de Derna aux pluies de la tempête Daniel.",
+          "article_ids": [
+            "derna-libya-observer",
+            "derna-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "haouz-2023-09-08",
+      "title": "Séisme au Maroc, les secours face aux décombres du Haut Atlas",
+      "date": "2023-09-08",
+      "location": {
+        "city": "Al Haouz",
+        "country_code": "MA"
+      },
+      "concerned_country_codes": [
+        "MA"
+      ],
+      "search_titles": "Morocco earthquake High Atlas Marrakech | زلزال الحوز المغرب مراكش شيشاوة",
+      "summary": "La secousse du 8 septembre a détruit des habitations dans plusieurs provinces. Les deux reportages suivent les secours à Chichaoua et à Amizmiz.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux récits décrivent les recherches de survivants après l’effondrement de maisons.",
+          "article_ids": [
+            "haouz-le-matin",
+            "haouz-le-monde"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "lahaina-2023-08-08",
+      "title": "À Maui, l’enquête retrace la reprise du feu à Lahaina",
+      "date": "2023-08-08",
+      "location": {
+        "city": "Lahaina",
+        "country_code": "US"
+      },
+      "concerned_country_codes": [
+        "US"
+      ],
+      "search_titles": "Maui Hawaii Lahaina wildfire power line | حرائق هاواي ماوي لاهينا",
+      "summary": "En octobre 2024, les autorités ont présenté leurs conclusions sur l’incendie qui a ravagé Lahaina, à Hawaï, l’année précédente.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux articles s’appuient sur la même enquête officielle. Elle relie le feu à une ligne électrique tombée le matin du 8 août.",
+          "article_ids": [
+            "lahaina-civil-beat",
+            "lahaina-cbs-news"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "titan-2023-06-22",
+      "title": "Les garde-côtes annoncent l’implosion du Titan",
+      "date": "2023-06-22",
+      "location": {
+        "city": "Boston",
+        "country_code": "US"
+      },
+      "concerned_country_codes": [
+        "US",
+        "CA"
+      ],
+      "search_titles": "Titan OceanGate submarine implosion Titanic | غواصة تيتان حطام تيتانيك",
+      "summary": "Le Titan a perdu le contact pendant sa descente vers l’épave. Le 22 juin, les garde-côtes américains ont annoncé que les débris retrouvés indiquaient une implosion.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux articles font état de la découverte de débris du Titan près de l’épave du Titanic.",
+          "article_ids": [
+            "titan-cbs-news",
+            "titan-le-monde"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    },
+    {
+      "id": "kakhovka-2023-06-06",
+      "title": "Le barrage de Kakhovka détruit sur le Dniepr",
+      "date": "2023-06-06",
+      "location": {
+        "city": "Nova Kakhovka",
+        "country_code": "UA"
+      },
+      "concerned_country_codes": [
+        "UA",
+        "RU"
+      ],
+      "search_titles": "Ukraine Russia Kakhovka dam destruction flooding | انهيار سد كاخوفكا أوكرانيا روسيا",
+      "summary": "La destruction du barrage dans le sud de l’Ukraine a provoqué des inondations en aval. Kiev et Moscou se sont mutuellement accusés le jour de la rupture.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux publications rapportent que les autorités ukrainiennes rejettent la mise en cause de Kiev.",
+          "article_ids": [
+            "kakhovka-kyiv-independent",
+            "kakhovka-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": [
+        {
+          "topic": "Les accusations au Conseil de sécurité",
+          "statements": [
+            {
+              "attributed_to": "Vassili Nebenzia, représentant russe à l’ONU",
+              "summary": "Le diplomate russe a accusé l’Ukraine d’avoir détruit le barrage.",
+              "article_ids": [
+                "kakhovka-the-guardian"
+              ]
+            },
+            {
+              "attributed_to": "Serguiï Kyslytsya, représentant ukrainien à l’ONU",
+              "summary": "Le diplomate ukrainien a accusé la Russie et rappelé que ses forces contrôlaient l’ouvrage.",
+              "article_ids": [
+                "kakhovka-the-guardian"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pazarcik-2023-02-06",
+      "title": "Deux séismes frappent la Turquie et la Syrie",
+      "date": "2023-02-06",
+      "location": {
+        "city": "Pazarcık",
+        "country_code": "TR"
+      },
+      "concerned_country_codes": [
+        "TR",
+        "SY"
+      ],
+      "search_titles": "Turkey Syria earthquakes Kahramanmaras | زلزال تركيا وسوريا",
+      "summary": "Deux fortes secousses ont détruit des immeubles dans le sud de la Turquie et le nord de la Syrie. Les secours ont dû intervenir dans de nombreuses villes à la fois.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux médias rapportent des effondrements de bâtiments et des recherches sous les décombres le 6 février.",
+          "article_ids": [
+            "pazarcik-hurriyet",
+            "pazarcik-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    }
+  ],
+  "media": [
+    {
+      "id": "al-jazeera",
+      "name": "Al Jazeera",
+      "country_code": "QA"
+    },
+    {
+      "id": "the-guardian",
+      "name": "The Guardian",
+      "country_code": "GB"
+    },
+    {
+      "id": "el-pais",
+      "name": "El País",
+      "country_code": "ES"
+    },
+    {
+      "id": "cbs-news",
+      "name": "CBS News",
+      "country_code": "US"
+    },
+    {
+      "id": "swi",
+      "name": "SWI swissinfo.ch",
+      "country_code": "CH"
+    },
+    {
+      "id": "indian-express",
+      "name": "The Indian Express",
+      "country_code": "IN"
+    },
+    {
+      "id": "dawn",
+      "name": "Dawn",
+      "country_code": "PK"
+    },
+    {
+      "id": "la-times",
+      "name": "Los Angeles Times",
+      "country_code": "US"
+    },
+    {
+      "id": "korea-times",
+      "name": "The Korea Times",
+      "country_code": "KR"
+    },
+    {
+      "id": "libya-observer",
+      "name": "The Libya Observer",
+      "country_code": "LY"
+    },
+    {
+      "id": "le-matin",
+      "name": "Le Matin",
+      "country_code": "MA"
+    },
+    {
+      "id": "le-monde",
+      "name": "Le Monde",
+      "country_code": "FR"
+    },
+    {
+      "id": "civil-beat",
+      "name": "Honolulu Civil Beat",
+      "country_code": "US"
+    },
+    {
+      "id": "kyiv-independent",
+      "name": "The Kyiv Independent",
+      "country_code": "UA"
+    },
+    {
+      "id": "hurriyet",
+      "name": "Hürriyet Daily News",
+      "country_code": "TR"
+    }
+  ],
+  "articles": [
+    {
+      "id": "minab-al-jazeera",
+      "media_id": "al-jazeera",
+      "title": "Who bombed the Iranian girls’ school, killing more than 170? What we know",
+      "url": "https://www.aljazeera.com/news/2026/3/12/who-bombed-the-iranian-girls-school-killing-more-than-170-what-we-know",
+      "publication_date": "2026-03-12",
+      "language": "en",
+      "reporting_credit": "Elizabeth Melimopoulos"
+    },
+    {
+      "id": "minab-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Minab school bombing: what evidence is there that the US was responsible?",
+      "url": "https://www.theguardian.com/global-development/2026/mar/10/iran-minab-school-bombing-shajareh-tayyebeh-primary-what-evidence-us-responsible",
+      "publication_date": "2026-03-10",
+      "language": "en",
+      "reporting_credit": "Tess McClure"
+    },
+    {
+      "id": "adamuz-el-pais",
+      "media_id": "el-pais",
+      "title": "High-speed train crash in Spain: A fatal accident in 20 seconds",
+      "url": "https://english.elpais.com/spain/2026-01-20/high-speed-train-crash-in-spain-a-fatal-accident-in-20-seconds.html",
+      "publication_date": "2026-01-20",
+      "language": "en",
+      "reporting_credit": "Antonio Jiménez Barca"
+    },
+    {
+      "id": "adamuz-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Spain train collision investigators examine rail damage theory",
+      "url": "https://www.theguardian.com/world/2026/jan/23/spain-train-collision-investigators-examine-rail-damage-theory",
+      "publication_date": "2026-01-23",
+      "language": "en",
+      "reporting_credit": "Sam Jones"
+    },
+    {
+      "id": "caracas-al-jazeera",
+      "media_id": "al-jazeera",
+      "title": "Trump bombs Venezuela, US abducts Maduro: All we know",
+      "url": "https://www.aljazeera.com/news/2026/1/3/trump-bombs-venezuela-us-captures-maduro-all-that-we-know",
+      "publication_date": "2026-01-03",
+      "language": "en",
+      "reporting_credit": "Al Jazeera Staff"
+    },
+    {
+      "id": "caracas-cbs-news",
+      "media_id": "cbs-news",
+      "title": "How the U.S. captured Venezuelan leader Nicolás Maduro",
+      "url": "https://www.cbsnews.com/news/how-us-captured-venezuela-nicolas-maduro-dan-caine-trump/",
+      "publication_date": "2026-01-03",
+      "language": "en",
+      "reporting_credit": "Caitlin Yilek"
+    },
+    {
+      "id": "crans-swi",
+      "media_id": "swi",
+      "title": "About 40 Killed in Fire at Swiss Resort of Crans-Montana",
+      "url": "https://www.swissinfo.ch/eng/about-40-killed-in-fire-at-swiss-resort-of-crans-montana/90713397",
+      "publication_date": "2026-01-01",
+      "language": "en",
+      "reporting_credit": "Bloomberg"
+    },
+    {
+      "id": "crans-the-guardian",
+      "media_id": "the-guardian",
+      "title": "‘It happened in seconds’: sudden inferno brings horror to Swiss ski resort",
+      "url": "https://www.theguardian.com/world/2026/jan/01/inferno-horror-swiss-ski-resort-le-constellation-crans-montana",
+      "publication_date": "2026-01-01",
+      "language": "en",
+      "reporting_credit": "Chris Michael et Rory Carroll"
+    },
+    {
+      "id": "ahmedabad-indian-express",
+      "media_id": "indian-express",
+      "title": "A year later, AI171 crash lives on — in memories and questions",
+      "url": "https://indianexpress.com/article/cities/ahmedabad/air-india-171-crash-ahmedabad-lives-on-in-memories-and-questions-10737250/",
+      "publication_date": "2026-06-13",
+      "language": "en",
+      "reporting_credit": "Ritu Sharma"
+    },
+    {
+      "id": "ahmedabad-the-guardian",
+      "media_id": "the-guardian",
+      "title": "‘I only want justice’: bereaved families seek closure one year on from Air India crash",
+      "url": "https://www.theguardian.com/world/2026/jun/12/air-india-crash-ai171-bereaved-families-seek-closure-one-year-on",
+      "publication_date": "2026-06-12",
+      "language": "en",
+      "reporting_credit": "Aamna Mohdin"
+    },
+    {
+      "id": "cachemire-dawn",
+      "media_id": "dawn",
+      "title": "DPM Dar says Pakistan, India have agreed to a ceasefire with immediate effect",
+      "url": "https://www.dawn.com/news/1910061",
+      "publication_date": "2025-05-10",
+      "language": "en",
+      "reporting_credit": null
+    },
+    {
+      "id": "cachemire-indian-express",
+      "media_id": "indian-express",
+      "title": "India-Pakistan agree to full and immediate ceasefire, announces Donald Trump",
+      "url": "https://indianexpress.com/article/india/india-pakistan-agree-to-full-and-immediate-ceasefire-announces-donald-trump-9994840/",
+      "publication_date": "2025-05-10",
+      "language": "en",
+      "reporting_credit": "Stela Dey"
+    },
+    {
+      "id": "mandalay-al-jazeera",
+      "media_id": "al-jazeera",
+      "title": "Magnitude 7.7 earthquake in Myanmar; tremors felt in Thailand: All we know",
+      "url": "https://www.aljazeera.com/news/2025/3/28/magnitude-7-7-earthquake-in-myanmar-tremors-felt-in-thailand-all-we-know",
+      "publication_date": "2025-03-28",
+      "language": "en",
+      "reporting_credit": null
+    },
+    {
+      "id": "mandalay-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Myanmar earthquake: at least 144 killed as rescues also continue in Bangkok",
+      "url": "https://www.theguardian.com/world/2025/mar/28/myanmar-earthquake-thailand-magnitude-thailand-tremors-bangkok",
+      "publication_date": "2025-03-28",
+      "language": "en",
+      "reporting_credit": "Rebecca Ratcliffe, Esther J, Sam Jones et agences"
+    },
+    {
+      "id": "potomac-cbs-news",
+      "media_id": "cbs-news",
+      "title": "What we know about the American Airlines plane and Army helicopter crash over D.C.'s Potomac River",
+      "url": "https://www.cbsnews.com/news/crash-reagan-national-airport-washington-dc/",
+      "publication_date": "2025-02-08",
+      "language": "en",
+      "reporting_credit": "Faris Tanyos, Emily Mae Czachor et Jordan Freiman"
+    },
+    {
+      "id": "potomac-the-guardian",
+      "media_id": "the-guardian",
+      "title": "How did Washington DC plane crash unfold? A visual guide",
+      "url": "https://www.theguardian.com/us-news/2025/jan/30/how-did-washington-dc-plane-crash-unfold-a-visual-guide",
+      "publication_date": "2025-01-30",
+      "language": "en",
+      "reporting_credit": "Paul Scruton, Finbarr Sheehy et Laure Boulinier"
+    },
+    {
+      "id": "palisades-la-times",
+      "media_id": "la-times",
+      "title": "Pacific Palisades fire explodes to nearly 3,000 acres as thousands of residents flee, homes are lost",
+      "url": "https://www.latimes.com/california/story/2025-01-07/life-threatening-and-destructive-wind-storm-to-hit-southern-california-what-to-know",
+      "publication_date": "2025-01-07",
+      "language": "en",
+      "reporting_credit": "Grace Toohey et collègues"
+    },
+    {
+      "id": "palisades-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Fast-moving wildfire destroys homes as strong winds hit southern California",
+      "url": "https://www.theguardian.com/us-news/2025/jan/07/california-windstorm-fire-risk",
+      "publication_date": "2025-01-07",
+      "language": "en",
+      "reporting_credit": "Sam Levin, Gabrielle Canon et Dani Anguiano"
+    },
+    {
+      "id": "muan-korea-times",
+      "media_id": "korea-times",
+      "title": "Muan Airport crash involved 15-year-old Boeing 737-800 with prior accident history",
+      "url": "https://www.koreatimes.co.kr/southkorea/society/20241229/muan-airport-crash-involved-15-year-old-boeing-737-800-with-prior-accident-history",
+      "publication_date": "2024-12-29",
+      "language": "en",
+      "reporting_credit": "KTimes"
+    },
+    {
+      "id": "muan-the-guardian",
+      "media_id": "the-guardian",
+      "title": "South Korea in mourning after plane crash kills all but two onboard",
+      "url": "https://www.theguardian.com/world/2024/dec/29/south-korea-jeju-air-plane-crash-mourning",
+      "publication_date": "2024-12-29",
+      "language": "en",
+      "reporting_credit": null
+    },
+    {
+      "id": "valence-el-pais",
+      "media_id": "el-pais",
+      "title": "‘Tragedy of absolutely incredible dimensions’: Death toll continues to rise after flash flooding in Spain",
+      "url": "https://english.elpais.com/spain/2024-10-30/at-least-51-killed-in-flooding-in-spain.html",
+      "publication_date": "2024-10-30",
+      "language": "en",
+      "reporting_credit": "El País"
+    },
+    {
+      "id": "valence-the-guardian",
+      "media_id": "the-guardian",
+      "title": "‘It was a trap’: flood alert came too late for residents of Paiporta, Spain",
+      "url": "https://www.theguardian.com/world/2024/oct/31/it-was-a-trap-flood-alert-came-too-late-for-residents-of-paiporta-spain",
+      "publication_date": "2024-10-31",
+      "language": "en",
+      "reporting_credit": "Ashifa Kassam"
+    },
+    {
+      "id": "gaza-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Hundreds feared dead after blast at Gaza hospital as Biden set to fly in",
+      "url": "https://www.theguardian.com/world/2023/oct/17/joe-biden-israel-visit-talks-benjamin-netanyahu-meeting-tel-aviv",
+      "publication_date": "2023-10-17",
+      "language": "en",
+      "reporting_credit": "Julian Borger"
+    },
+    {
+      "id": "gaza-al-jazeera",
+      "media_id": "al-jazeera",
+      "title": "What is Israel’s narrative on the Gaza hospital explosion?",
+      "url": "https://www.aljazeera.com/news/2023/10/18/what-is-israels-narrative-on-the-gaza-hospital-explosion",
+      "publication_date": "2023-10-18",
+      "language": "en",
+      "reporting_credit": null
+    },
+    {
+      "id": "derna-libya-observer",
+      "media_id": "libya-observer",
+      "title": "Disaster befalls Derna in east Libya, parallel government rushes into action",
+      "url": "https://libyaobserver.ly/news/disaster-befalls-derna-east-libya-parallel-government-rushes-action",
+      "publication_date": "2023-09-11",
+      "language": "en",
+      "reporting_credit": "Abdulkader Assad"
+    },
+    {
+      "id": "derna-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Destruction of Derna: why was flooding so bad in Libyan port city?",
+      "url": "https://www.theguardian.com/world/2023/sep/14/destruction-derna-flooding-libya-port-city",
+      "publication_date": "2023-09-12",
+      "language": "en",
+      "reporting_credit": "Alex Olorenshaw, Faisal Ali, Harvey Symons et Glenn Swann"
+    },
+    {
+      "id": "haouz-le-matin",
+      "media_id": "le-matin",
+      "title": "Séisme au Maroc : À Chichaoua, c'est la course contre la montre pour secourir les victimes",
+      "url": "https://lematin.ma/express/2023/seisme-course-contre-montre-secourir-victimes-chichaoua/393974.html",
+      "publication_date": "2023-09-10",
+      "language": "fr",
+      "reporting_credit": "Le Matin"
+    },
+    {
+      "id": "haouz-le-monde",
+      "media_id": "le-monde",
+      "title": "Séisme au Maroc : dans les décombres d’Amizmiz, ville martyre qui « sent la mort »",
+      "url": "https://www.lemonde.fr/afrique/article/2023/09/11/seisme-au-maroc-la-maison-a-fait-des-va-et-vient-comme-sur-un-bateau-puis-elle-s-est-effondree-sur-nous_6188827_3212.html",
+      "publication_date": "2023-09-11",
+      "language": "fr",
+      "reporting_credit": null
+    },
+    {
+      "id": "lahaina-civil-beat",
+      "media_id": "civil-beat",
+      "title": "Lahaina Fire Cause Revealed: Maui Blames Fallen Power Line",
+      "url": "https://www.civilbeat.org/2024/10/the-verdict-is-in-maui-blames-devastating-wildfire-on-downed-power-line/",
+      "publication_date": "2024-10-02",
+      "language": "en",
+      "reporting_credit": "Stewart Yerton"
+    },
+    {
+      "id": "lahaina-cbs-news",
+      "media_id": "cbs-news",
+      "title": "Deadly Lahaina wildfire erupted from earlier brushfire that was believed to have been extinguished, investigation finds",
+      "url": "https://www.cbsnews.com/news/maui-lahaina-wildfire-erupted-from-earlier-brushfire-believed-to-be-extinguished-investigation-finds/",
+      "publication_date": "2024-10-02",
+      "language": "en",
+      "reporting_credit": "CBS/AP"
+    },
+    {
+      "id": "titan-cbs-news",
+      "media_id": "cbs-news",
+      "title": "'Catastrophic implosion': Navy detected acoustic anomaly shortly after Titan lost contact",
+      "url": "https://www.cbsnews.com/boston/news/missing-submarine-titan-oceangate-expeditions-latest-debris-field/",
+      "publication_date": "2023-06-22",
+      "language": "en",
+      "reporting_credit": "CBS Boston"
+    },
+    {
+      "id": "titan-le-monde",
+      "media_id": "le-monde",
+      "title": "« Titan » : la marine américaine avait détecté une implosion",
+      "url": "https://www.lemonde.fr/international/article/2023/06/23/titan-la-marine-americaine-avait-detecte-une-implosion_6178884_3210.html",
+      "publication_date": "2023-06-23",
+      "language": "fr",
+      "reporting_credit": null
+    },
+    {
+      "id": "kakhovka-kyiv-independent",
+      "media_id": "kyiv-independent",
+      "title": "Official: Ukraine not responsible for Kakhovka explosion, 'Russia's claims are nonsense'",
+      "url": "https://kyivindependent.com/official-ukraine-has-nothing-to-do-with-kakhovka-explosion/",
+      "publication_date": "2023-06-06",
+      "language": "en",
+      "reporting_credit": "Martin Fornusek, d’après Ukrinform"
+    },
+    {
+      "id": "kakhovka-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Russia floundering in ‘mud of lies’ over Kakhovka dam destruction, Ukraine tells UN",
+      "url": "https://www.theguardian.com/world/2023/jun/07/russia-accused-of-floundering-in-lies-at-un-security-council-after-claiming-ukraine-behind-dam-destruction",
+      "publication_date": "2023-06-07",
+      "language": "en",
+      "reporting_credit": "Patrick Wintour"
+    },
+    {
+      "id": "pazarcik-hurriyet",
+      "media_id": "hurriyet",
+      "title": "Magnitude-7.7 and 7.6 quakes cause major damage in southern Türkiye",
+      "url": "https://www.hurriyetdailynews.com/7-4-magnitude-quake-knocks-down-buildings-in-southern-turkiye-180653",
+      "publication_date": "2023-02-06",
+      "language": "en",
+      "reporting_credit": null
+    },
+    {
+      "id": "pazarcik-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Earthquake in Turkey and Syria kills thousands and devastates cities",
+      "url": "https://www.theguardian.com/world/2023/feb/06/turkey-earthquake-2023-gaziantep",
+      "publication_date": "2023-02-06",
+      "language": "en",
+      "reporting_credit": "Ruth Michaelson et Deniz Barış Narlı"
+    }
+  ],
+  "coverages": [
+    {
+      "event_id": "minab-2026-02-28",
+      "article_id": "minab-al-jazeera",
+      "angle": "Al Jazeera revient sur les victimes civiles et sur l’hypothèse d’une erreur de ciblage évoquée par les premières investigations.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "minab-2026-02-28",
+      "article_id": "minab-the-guardian",
+      "angle": "The Guardian confronte les vidéos géolocalisées aux vues satellites et aux images de fragments attribués au projectile.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "adamuz-2026-01-18",
+      "article_id": "adamuz-el-pais",
+      "angle": "El País reconstitue les secondes précédant la collision à partir des secousses ressenties dans les voitures.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "adamuz-2026-01-18",
+      "article_id": "adamuz-the-guardian",
+      "angle": "The Guardian examine les marques sur les roues et l’hypothèse d’une fissure antérieure au déraillement, encore à l’étude dans le rapport préliminaire.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "caracas-2026-01-03",
+      "article_id": "caracas-al-jazeera",
+      "angle": "Al Jazeera parle d’enlèvement dans son titre et rapporte les réactions du gouvernement vénézuélien aux frappes.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "caracas-2026-01-03",
+      "article_id": "caracas-cbs-news",
+      "angle": "CBS News parle de capture et reconstitue la préparation du raid d’après le récit des autorités américaines.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "crans-2026-01-01",
+      "article_id": "crans-swi",
+      "angle": "La dépêche reprise par SWI swissinfo.ch présente le premier bilan de la police et signale des blessés venus de plusieurs pays.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "crans-2026-01-01",
+      "article_id": "crans-the-guardian",
+      "angle": "The Guardian rapporte comment les témoins ont vu les flammes se propager au plafond en quelques secondes.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "ahmedabad-2025-06-12",
+      "article_id": "ahmedabad-indian-express",
+      "angle": "The Indian Express suit les familles revenues sur le site du crash à Ahmedabad pour se recueillir.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "ahmedabad-2025-06-12",
+      "article_id": "ahmedabad-the-guardian",
+      "angle": "The Guardian part du dernier appel d’une passagère à son fils et des questions qui restent pour les familles endeuillées.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "cachemire-2025-05-10",
+      "article_id": "cachemire-dawn",
+      "angle": "Dawn relaie la confirmation du ministre pakistanais Ishaq Dar et insiste sur l’effet immédiat de l’accord.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "cachemire-2025-05-10",
+      "article_id": "cachemire-indian-express",
+      "angle": "The Indian Express juxtapose la médiation revendiquée par Donald Trump et l’appel entre militaires décrit par le responsable indien Vikram Misri.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "mandalay-2025-03-28",
+      "article_id": "mandalay-al-jazeera",
+      "angle": "Al Jazeera situe l’épicentre et détaille les régions pour lesquelles les autorités militaires ont déclaré l’état d’urgence.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "mandalay-2025-03-28",
+      "article_id": "mandalay-the-guardian",
+      "angle": "The Guardian suit les recherches à Bangkok et relève le caractère inhabituel de l’appel à l’aide de la junte birmane.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "potomac-2025-01-29",
+      "article_id": "potomac-cbs-news",
+      "angle": "CBS News rassemble les informations sur les occupants des appareils et l’identification des victimes dans son article mis à jour en février.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "potomac-2025-01-29",
+      "article_id": "potomac-the-guardian",
+      "angle": "The Guardian cartographie les trajectoires de l’avion et de l’hélicoptère avant leur collision.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "palisades-2025-01-07",
+      "article_id": "palisades-la-times",
+      "angle": "Le Los Angeles Times suit les difficultés des habitants qui évacuent le quartier alors que les flammes gagnent les routes.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "palisades-2025-01-07",
+      "article_id": "palisades-the-guardian",
+      "angle": "The Guardian replace la progression du feu dans l’épisode de vents violents qui touche le sud de la Californie.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "muan-2024-12-29",
+      "article_id": "muan-korea-times",
+      "angle": "The Korea Times retrace l’historique de l’appareil. Un incident antérieur ne suffit pas à expliquer le crash.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "muan-2024-12-29",
+      "article_id": "muan-the-guardian",
+      "angle": "The Guardian décrit le deuil national et la récupération des deux enregistreurs de vol.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "valence-2024-10-29",
+      "article_id": "valence-el-pais",
+      "angle": "El País suit les dégâts dans plusieurs régions et explique le phénomène météorologique désigné en Espagne par le sigle DANA.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "valence-2024-10-29",
+      "article_id": "valence-the-guardian",
+      "angle": "The Guardian interroge les habitants de Paiporta sur le moment où ils ont reçu l’alerte par téléphone.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "gaza-2023-10-17",
+      "article_id": "gaza-the-guardian",
+      "angle": "The Guardian décrit les conséquences diplomatiques de l’explosion à la veille de la visite de Joe Biden.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "gaza-2023-10-17",
+      "article_id": "gaza-al-jazeera",
+      "angle": "Al Jazeera revient sur les changements de formulation et la suppression de messages en ligne dans les heures suivant l’explosion.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "derna-2023-09-11",
+      "article_id": "derna-libya-observer",
+      "angle": "The Libya Observer rapporte la déclaration de zone sinistrée par les autorités de l’est du pays et les mesures d’urgence annoncées.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "derna-2023-09-11",
+      "article_id": "derna-the-guardian",
+      "angle": "The Guardian montre sur des cartes comment le relief et la rupture des deux barrages ont amplifié la crue.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "haouz-2023-09-08",
+      "article_id": "haouz-le-matin",
+      "angle": "Le Matin suit la mobilisation des équipes dans la province de Chichaoua pour atteindre les personnes ensevelies.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "haouz-2023-09-08",
+      "article_id": "haouz-le-monde",
+      "angle": "Le Monde recueille à Amizmiz les récits des habitants qui ont vu leurs maisons s’effondrer et décrit l’arrivée de l’aide.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "lahaina-2023-08-08",
+      "article_id": "lahaina-civil-beat",
+      "angle": "Honolulu Civil Beat décrit le trajet d’une braise jusqu’à un ravin et les questions sur l’entretien de la végétation.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "lahaina-2023-08-08",
+      "article_id": "lahaina-cbs-news",
+      "angle": "CBS News et AP soulignent que les pompiers pensaient avoir éteint le premier foyer avant la reprise de l’après-midi.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "titan-2023-06-22",
+      "article_id": "titan-cbs-news",
+      "angle": "CBS Boston rapporte les conclusions des garde-côtes à partir des débris et revient sur le bruit détecté pendant la plongée.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "titan-2023-06-22",
+      "article_id": "titan-le-monde",
+      "angle": "Le Monde détaille le signal enregistré par la marine américaine et la découverte de plusieurs pièces du submersible par un robot.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "kakhovka-2023-06-06",
+      "article_id": "kakhovka-kyiv-independent",
+      "angle": "The Kyiv Independent relaie la réponse d’Oleksi Danilov, alors secrétaire du Conseil ukrainien de sécurité nationale et de défense.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "kakhovka-2023-06-06",
+      "article_id": "kakhovka-the-guardian",
+      "angle": "The Guardian restitue les échanges entre les représentants russe et ukrainien au Conseil de sécurité de l’ONU.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "pazarcik-2023-02-06",
+      "article_id": "pazarcik-hurriyet",
+      "angle": "Hürriyet Daily News détaille la première secousse à partir des données de l’agence turque de gestion des catastrophes et recense les provinces touchées.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "pazarcik-2023-02-06",
+      "article_id": "pazarcik-the-guardian",
+      "angle": "The Guardian suit les secours des deux côtés de la frontière et décrit la vulnérabilité des zones syriennes déjà éprouvées par la guerre.",
+      "annotation_basis": "excerpt"
+    }
+  ]
+}

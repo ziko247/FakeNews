@@ -79,3 +79,9 @@ CREATE TABLE IF NOT EXISTS feed_matches (
     url text NOT NULL,
     PRIMARY KEY (request_id, url)
 );
+
+CREATE TABLE IF NOT EXISTS news_groups (
+    url text PRIMARY KEY,
+    anchor_url text NOT NULL,
+    topic text NOT NULL
+);

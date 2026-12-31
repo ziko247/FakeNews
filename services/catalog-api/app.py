@@ -26,13 +26,17 @@ class EventSummary(BaseModel):
     summary: str
 
 
+class FeedItem(EventSummary):
+    media_names: list[str]
+
+
 class EventPage(BaseModel):
-    events: list[EventSummary]
+    events: list[FeedItem]
     next_offset: int | None
 
 
 class SearchResults(BaseModel):
-    events: list[EventSummary]
+    events: list[FeedItem]
 
 
 class Phrase(BaseModel):
@@ -100,14 +104,21 @@ def read_catalog():
         raise HTTPException(status_code=503, detail="Catalogue temporairement indisponible.") from error
 
 
+FEED_SELECT = """
+    SELECT id, title, event_date AS date, summary,
+           jsonb_build_object('city', city, 'country_code', country_code) AS location,
+           ARRAY(SELECT DISTINCT m.name FROM coverages c
+                 JOIN articles a ON a.id = c.article_id JOIN media m ON m.id = a.media_id
+                 WHERE c.event_id = events.id ORDER BY m.name) AS media_names
+    FROM events
+"""
+
+
 @app.get("/events", response_model=EventPage)
 def list_events(limit: Annotated[int, Query(ge=1, le=100)] = 20,
                 offset: Annotated[int, Query(ge=0)] = 0):
     with read_catalog() as connection:
-        rows = connection.execute("""
-            SELECT id, title, event_date AS date, summary,
-                   jsonb_build_object('city', city, 'country_code', country_code) AS location
-            FROM events
+        rows = connection.execute(FEED_SELECT + """
             ORDER BY event_date DESC, id
             LIMIT %s OFFSET %s
         """, (limit + 1, offset)).fetchall()
@@ -136,10 +147,12 @@ def request_collection(request: Phrase | MissingCountry):
                 INSERT INTO collection_requests (query, country_code) VALUES (%s, %s)
                 ON CONFLICT (query, country_code) DO UPDATE
                 SET status = CASE WHEN collection_requests.status = 'failed'
-                                  OR (collection_requests.status = 'empty' AND collection_requests.country_code = ''
-                                      AND EXISTS (SELECT 1 FROM feed_state WHERE last_success > collection_requests.requested_at))
+                                  OR (collection_requests.status = 'empty' AND (
+                                      collection_requests.country_code <> '' OR EXISTS (
+                                          SELECT 1 FROM feed_state WHERE last_success > collection_requests.requested_at)))
                                   THEN 'queued' ELSE collection_requests.status END,
-                    requested_at = now()
+                    requested_at = CASE WHEN collection_requests.status = 'queued'
+                                        THEN collection_requests.requested_at ELSE now() END
                 RETURNING id, status, CASE WHEN status='published' THEN event_key END AS event_id
             """, (query, country)).fetchone()
     except (psycopg.OperationalError, psycopg.errors.UndefinedTable) as error:
@@ -171,10 +184,7 @@ def search_catalog(q: Annotated[str, Query(min_length=1, max_length=250)]):
     if not event_ids:
         return {"events": []}
     with read_catalog() as connection:
-        events = connection.execute("""
-            SELECT id, title, event_date AS date, summary,
-                   jsonb_build_object('city', city, 'country_code', country_code) AS location
-            FROM events
+        events = connection.execute(FEED_SELECT + """
             WHERE id = ANY(%s)
             ORDER BY array_position(%s::text[], id)
         """, (event_ids, event_ids)).fetchall()

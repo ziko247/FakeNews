@@ -1,0 +1,75 @@
+{
+  "annotation_language": "fr",
+  "events": [
+    {
+      "id": "notre-dame-2019-04-15",
+      "title": "Incendie de Notre-Dame de Paris",
+      "date": "2019-04-15",
+      "location": {
+        "city": "Paris",
+        "country_code": "FR"
+      },
+      "concerned_country_codes": [
+        "FR"
+      ],
+      "search_titles": "Paris Notre Dame cathedral fire | حريق كاتدرائية نوتردام في باريس",
+      "summary": "Un incendie a détruit la flèche et une grande partie de la toiture de la cathédrale Notre-Dame de Paris.",
+      "reported_in_common": [
+        {
+          "summary": "Les deux publications rapportent la chute de la flèche pendant l’incendie du 15 avril.",
+          "article_ids": [
+            "notre-dame-le-monde",
+            "notre-dame-the-guardian"
+          ]
+        }
+      ],
+      "disputed_claims": []
+    }
+  ],
+  "media": [
+    {
+      "id": "le-monde",
+      "name": "Le Monde",
+      "country_code": "FR"
+    },
+    {
+      "id": "the-guardian",
+      "name": "The Guardian",
+      "country_code": "GB"
+    }
+  ],
+  "articles": [
+    {
+      "id": "notre-dame-le-monde",
+      "media_id": "le-monde",
+      "title": "Notre-Dame de Paris, avant et après l’incendie en images",
+      "url": "https://www.lemonde.fr/les-decodeurs/article/2019/04/16/notre-dame-de-paris-avant-et-apres-l-incendie-en-images_5450906_4355770.html",
+      "publication_date": "2019-04-16",
+      "language": "fr",
+      "reporting_credit": "Les Décodeurs"
+    },
+    {
+      "id": "notre-dame-the-guardian",
+      "media_id": "the-guardian",
+      "title": "Notre Dame fire: Macron pledges to rebuild devastated Paris cathedral",
+      "url": "https://www.theguardian.com/world/2019/apr/15/notre-dame-fire-paris-france-cathedral",
+      "publication_date": "2019-04-15",
+      "language": "en",
+      "reporting_credit": null
+    }
+  ],
+  "coverages": [
+    {
+      "event_id": "notre-dame-2019-04-15",
+      "article_id": "notre-dame-le-monde",
+      "angle": "Le Monde compare les images de la charpente et de la toiture avant et après l’incendie.",
+      "annotation_basis": "excerpt"
+    },
+    {
+      "event_id": "notre-dame-2019-04-15",
+      "article_id": "notre-dame-the-guardian",
+      "angle": "The Guardian met en avant l’engagement d’Emmanuel Macron à reconstruire la cathédrale.",
+      "annotation_basis": "excerpt"
+    }
+  ]
+}

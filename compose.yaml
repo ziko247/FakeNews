@@ -17,6 +17,7 @@ services:
     profiles: [tools]
     build: ./services/ingestion
     environment: &catalog_db
+      NEWSAPI_KEY: ${NEWSAPI_KEY:-}
       PGHOST: db
       PGDATABASE: fakenews
       PGUSER: fakenews

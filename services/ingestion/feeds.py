@@ -1,20 +1,66 @@
 """Collecte locale des métadonnées RSS de Global Voices."""
+import html
+import json
 import logging
+import os
+import re
+import sys
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import psycopg
 from defusedxml import ElementTree
 
 from import_candidates import import_batch, is_article_url
+from groups import regroup
 
 
 FEEDS = {"en": "https://globalvoices.org/feed/", "fr": "https://fr.globalvoices.org/feed/",
          "ar": "https://ar.globalvoices.org/feed/"}
+API = "https://globalvoices.org/wp-json/wp/v2/posts?per_page=100&_fields=id,date_gmt,link,title"
+NEWS = "https://newsapi.org/v2/everything?" + urlencode({
+    "q": "earthquake OR floods OR bombing OR airstrike OR propaganda OR disinformation OR war OR crash",
+    "language": "en", "sortBy": "publishedAt", "pageSize": 100})
+
+
+def parse_news(data):
+    payload = json.loads(data)
+    if payload.get("status") != "ok":
+        raise ValueError("Réponse NewsAPI invalide")
+    results = {}
+    now = datetime.now(timezone.utc).isoformat()
+    for post in payload["articles"]:
+        url, title = post.get("url"), post.get("title")
+        name = (post.get("source") or {}).get("name")
+        if not is_article_url(url) or not name or not title or title == "[Removed]":
+            continue
+        results[url] = dict(url=url, title=title, source_name=name, language="en",
+                            seen_at=now, published_at=post["publishedAt"], review_label="candidate")
+    return {"provider": "newsapi", "cases": [{"id": "news:en", "results": list(results.values())}]}
+
+
+def parse_api(data):
+    posts = json.loads(data)
+    if not isinstance(posts, list) or not posts:
+        raise ValueError("Réponse Global Voices invalide")
+    results = {}
+    now = datetime.now(timezone.utc).isoformat()
+    for post in posts:
+        url = post["link"].strip()
+        title = html.unescape(re.sub("<[^>]+>", "", post["title"]["rendered"])).strip()
+        if not title or not is_article_url(url) or urlsplit(url).hostname != "globalvoices.org":
+            continue
+        results[url] = dict(url=url, title=title, source_name="Global Voices", language="en",
+                            source_uri=API, seen_at=now, published_at=post["date_gmt"] + "Z",
+                            review_label="candidate")
+    if not results:
+        raise ValueError("Aucun article exploitable")
+    # Même clé que le RSS anglais pour éviter de doubler les articles communs.
+    return {"provider": "global_voices", "cases": [{"id": "rss:en", "results": list(results.values())}]}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -24,6 +70,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 def fetch(url):
     request = Request(url, headers={"User-Agent": "FakeNewsStudent/1.0 (local RSS reader)"})
+    if url == NEWS:
+        request.add_unredirected_header("X-Api-Key", os.environ["NEWSAPI_KEY"])
     with build_opener(NoRedirect).open(request, timeout=15) as response:
         return response.read(3_000_000)
 
@@ -62,8 +110,8 @@ def retry_after(error):
     return now
 
 
-def refresh(db, language):
-    url = FEEDS[language]
+def refresh(db, language, *, api=False):
+    url = NEWS if language == "news" else FEEDS[language]
     # Réserver et valider le créneau avant le réseau, même si le processus échoue ensuite.
     with db.transaction():
         slot = db.execute("""
@@ -76,9 +124,13 @@ def refresh(db, language):
         print(language, "créneau déjà consommé")
         return
     try:
-        batch = parse_feed(language, fetch(url))
+        if language == "news":
+            batch = parse_news(fetch(NEWS))
+        else:
+            batch = parse_api(fetch(API)) if api else parse_feed(language, fetch(url))
         with db.transaction():
             count = import_batch(db, batch)
+            regroup(db)
             db.execute("UPDATE feed_state SET last_success=now(), item_count=%s, error=NULL WHERE url=%s",
                        (count, url))
         print(language, count, "candidats traités")
@@ -93,9 +145,12 @@ if __name__ == "__main__":
     failures = []
     with psycopg.connect(autocommit=True) as db:
         db.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
-        for language in FEEDS:
+        api = "--api" in sys.argv
+        if "--news" in sys.argv and not os.getenv("NEWSAPI_KEY"):
+            raise SystemExit("NEWSAPI_KEY absente")
+        for language in (["news"] if "--news" in sys.argv else ["en"] if api else FEEDS):
             try:
-                refresh(db, language)
+                refresh(db, language, api=api)
             except Exception:
                 logging.exception("Échec RSS %s", language)
                 failures.append(language)

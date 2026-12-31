@@ -9,6 +9,8 @@ import psycopg
 
 
 SOURCES = Path("/data/targeted")
+# Les autres fichiers, dont les JO de Paris, servent uniquement aux expériences DVC.
+REVIEW_FILES = ("baltimore_bridge.json", "notre_dame.json")
 
 
 def collect(connection, query, country):
@@ -16,7 +18,16 @@ def collect(connection, query, country):
 
     if not SOURCES.is_dir():
         raise FileNotFoundError(SOURCES)
-    for path in sorted(SOURCES.glob("*.json")):
+    if country:
+        # Un lien repéré pour un pays peut attendre la revue sans fiche déjà rédigée.
+        batch = json.loads((SOURCES / "local_sources.json").read_text(encoding="utf-8"))
+        for case in batch["cases"]:
+            if case["id"] == query:
+                case["results"] = [r for r in case["results"] if r["provider_source_country"] == country]
+                if import_batch(connection, {"provider": batch["provider"], "cases": [case]}):
+                    return query
+    for filename in REVIEW_FILES:
+        path = SOURCES / filename
         corpus = json.loads(path.read_text(encoding="utf-8"))
         event, = corpus["events"]
         if country:
@@ -49,6 +60,40 @@ def collect(connection, query, country):
     return None
 
 
+def publish_local_sources(connection):
+    """Ajouter les angles relus aux fiches existantes, même sans demande du lecteur."""
+    from import_candidates import import_batch
+    from publish_coverage import publish_coverage
+
+    batch = json.loads((SOURCES / "local_sources.json").read_text(encoding="utf-8"))
+    for case in batch["cases"]:
+        event_id = case["id"]
+        with connection.transaction():
+            if not connection.execute("SELECT 1 FROM events WHERE id=%s", (event_id,)).fetchone():
+                continue
+            for row in case["results"]:
+                if row["review_label"] != "same_episode" or not row.get("angle"):
+                    continue
+                if connection.execute("""
+                    SELECT 1 FROM coverages c JOIN articles a ON a.id=c.article_id
+                    WHERE c.event_id=%s AND a.url=%s
+                """, (event_id, row["url"])).fetchone():
+                    continue
+                import_batch(connection, {"provider": batch["provider"],
+                                          "cases": [{"id": event_id, "results": [row]}]})
+                article = {key: row[key] for key in ("media_id", "title", "url", "language",
+                                                     "publication_date", "reporting_credit")}
+                publish_coverage(connection, {
+                    "provider": batch["provider"],
+                    "media": {"id": row["media_id"], "name": row["source_name"],
+                              "country_code": row["provider_source_country"]},
+                    "article": dict(article, id=row["article_id"]),
+                    "coverage": {"event_id": event_id, "article_id": row["article_id"],
+                                 "angle": row["angle"], "annotation_basis": "excerpt"},
+                })
+                print("Couverture ajoutée", event_id, row["source_name"])
+
+
 def process_pending(connection):
     failures = 0
     for _ in range(10):
@@ -68,11 +113,17 @@ def process_pending(connection):
                         # On ne déduit jamais le pays du média de la langue du flux.
                         matches = connection.execute("""
                             INSERT INTO feed_matches (request_id, url)
-                            SELECT %s, url FROM coverage_candidates
-                            WHERE provider='global_voices' AND observed_at > now() - interval '7 days'
-                              AND to_tsvector('simple', title) @@ plainto_tsquery('simple', %s)
+                            SELECT %s, c.url FROM coverage_candidates c
+                            LEFT JOIN news_groups g ON g.url=c.url
+                            WHERE (provider='global_voices' OR (provider='newsapi' AND g.url IS NOT NULL))
+                              AND observed_at > now() - interval '7 days'
+                              AND (to_tsvector('simple', title) @@ plainto_tsquery('simple', %s)
+                                   OR g.anchor_url IN (
+                                     SELECT n.anchor_url FROM news_groups n JOIN coverage_candidates a ON a.url=n.url
+                                     WHERE a.provider IN ('newsapi','global_voices')
+                                       AND to_tsvector('simple', a.title) @@ plainto_tsquery('simple', %s)))
                             ORDER BY published_at DESC LIMIT 10 ON CONFLICT DO NOTHING
-                        """, (request_id, query))
+                        """, (request_id, query, query))
                         if matches.rowcount:
                             status = "review"
                     if event_key and not country and connection.execute(
@@ -94,19 +145,19 @@ def check_feed_review(connection, request_id, tables):
     media, = tables["media"]
     article, = tables["articles"]
     coverage, = tables["coverages"]
-    # Les trois éditions ont le même éditeur. Une seule contribution par fiche.
-    if (media != {"id": "global-voices", "name": "Global Voices", "country_code": None}
-            or article["media_id"] != media["id"] or coverage["article_id"] != article["id"]
+    if (article["media_id"] != media["id"] or coverage["article_id"] != article["id"]
             or coverage["event_id"] != event["id"]):
         raise ValueError("Rattachement Global Voices invalide.")
     match = connection.execute("""
-        SELECT c.title, c.language FROM collection_requests r
+        SELECT c.title, c.language, c.source_name, c.provider FROM collection_requests r
         JOIN feed_matches m ON m.request_id=r.id
-        JOIN coverage_candidates c ON c.url=m.url AND c.provider='global_voices'
+        JOIN coverage_candidates c ON c.url=m.url AND c.provider IN ('global_voices','newsapi')
         WHERE r.id=%s AND r.status='review' AND r.event_key IS NULL AND m.url=%s FOR UPDATE OF r
     """, (request_id, article["url"])).fetchone()
-    if match != (article["title"], article["language"]):
+    if not match or match[:3] != (article["title"], article["language"], media["name"]):
         raise ValueError("La revue doit reprendre le candidat RSS de la demande.")
+    if match[3] == "global_voices" and (media["id"] != "global-voices" or media["country_code"] is not None):
+        raise ValueError("Rattachement Global Voices invalide.")
     # write_catalog sait aussi mettre à jour les dossiers de démo. Ici, création uniquement.
     connection.execute("LOCK TABLE events, media, articles IN SHARE ROW EXCLUSIVE MODE")
     if connection.execute("""
@@ -156,5 +207,8 @@ if __name__ == "__main__":
         if args.publish:
             publish(connection, args.publish, args.request)
             print("Dossier publié.")
-        elif process_pending(connection):
-            raise RuntimeError("Au moins une collecte a échoué.")
+        else:
+            failures = process_pending(connection)
+            publish_local_sources(connection)
+            if failures:
+                raise RuntimeError("Au moins une collecte a échoué.")

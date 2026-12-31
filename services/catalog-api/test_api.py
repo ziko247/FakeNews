@@ -16,6 +16,13 @@ def get_json(path):
 
 
 class CatalogAPITest(unittest.TestCase):
+    def test_archive_search_and_sources(self):
+        for query in ["séisme Maroc", "Morocco earthquake", "زلزال الحوز"]:
+            with self.subTest(query=query):
+                result = get_json(f"/search?{urlencode({'q': query})}")["events"][0]
+                self.assertEqual(result["id"], "haouz-2023-09-08")
+                self.assertCountEqual(result["media_names"], ["Le Matin", "Le Monde"])
+
     def test_multilingual_reko(self):
         for query in ["Reko Diq investigation", "مؤتمر صحفي في إسلام آباد"]:
             with self.subTest(query=query):

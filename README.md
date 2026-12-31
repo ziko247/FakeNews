@@ -1,8 +1,27 @@
 # FakeNews
 
-FakeNews est un projet étudiant de plateforme d’actualité qui réunit plusieurs couvertures médiatiques d’un même événement. Le lecteur peut parcourir un fil d’événements ou saisir une phrase entendue à la télévision. Il retrouve les sources, voit les aspects qu’elles mettent en avant et peut ouvrir les articles d’origine.
+## Actualités récentes et groupes provisoires
 
-Le [guide de soutenance](docs/DEMO_SOUTENANCE.md) propose un parcours de huit minutes, avec les commandes PowerShell, les requêtes et les résultats attendus.
+Pour les essais locaux, renseigner `NEWSAPI_KEY` dans le fichier ignoré `.env`. Le [forfait Developer](https://newsapi.org/pricing) réserve l’accès au développement, avec un délai de 24 h et 100 requêtes par jour. Le DAG `collect_news` démarre en pause sur une installation neuve. Après validation du forfait, l’activer dans Airflow. Le planificateur passe à 00 h 15, 06 h 15, 12 h 15 et 18 h 15 UTC. La commande manuelle partage le délai minimal de six heures avec le DAG.
+
+```powershell
+docker compose build ingestion airflow
+docker compose up -d --wait airflow
+docker compose run --rm ingestion python feeds.py --news
+docker compose exec -T db psql -U fakenews -c "SELECT topic, anchor_url, count(*) FROM news_groups GROUP BY 1,2 HAVING count(*) > 1"
+```
+
+Le connecteur demande une page de 100 titres anglais récents sur une sélection de crises. L’option `--api` lit séparément les articles de Global Voices et partage le créneau RSS anglais. Les clés restent hors de Git. Les essais du 30 décembre ont importé 99 candidats NewsAPI de 62 sources et 100 candidats Global Voices via son API.
+
+[groups.py](services/ingestion/groups.py) recalcule les groupes sur 30 jours. Il retient des thèmes par mots-clés, puis compare chaque titre au premier titre du groupe. Il faut trois termes communs et une similarité de Jaccard de 0,6 sur 48 h, ou deux noms commençant par une majuscule pour des titres d’attaque sur 12 h. Des chiffres incompatibles bloquent le rapprochement. Les groupes peuvent réunir à tort deux épisodes proches ou manquer une traduction.
+
+Quand une recherche vide entraîne une demande, le traitement peut récupérer les titres associés au même groupe dans la limite de dix candidats récents. Le fil conserve les fiches relues. Les groupes ne prouvent ni la véracité ni l’indépendance des articles.
+
+Le rapport technique présente l’architecture, l’import des articles et le classement des résultats avec sept schémas. Il est disponible en [PDF](docs/Rapport_technique_FakeNews.pdf) et en [Word](docs/Rapport_technique_FakeNews.docx).
+
+FakeNews compare les récits de plusieurs médias sur les conflits, les catastrophes, les accidents et les incendies. Le [fil local](http://localhost:8080) et la recherche mènent aux mêmes fiches. Chaque angle renvoie à son article. Les affirmations contestées restent attribuées à leurs auteurs.
+
+Le [guide de soutenance](docs/DEMO_SOUTENANCE.md) propose un parcours de huit minutes, avec les commandes PowerShell, les requêtes et les résultats attendus. La [grille MLOps](docs/GRILLE_MLOPS.md) détaille les 15 critères pédagogiques.
 
 [Les outils et les microservices de FakeNews](docs/OUTILS_ET_MICROSERVICES.md) explique le rôle de chaque composant à partir du parcours d’une recherche et d’un article.
 
@@ -63,10 +82,16 @@ if (-not (Test-Path -LiteralPath .env)) {
     Set-Content -LiteralPath .env -Value "POSTGRES_PASSWORD=$((New-Guid).Guid)" -Encoding ASCII
 }
 docker compose run --rm --build ingestion
+docker compose run --rm ingestion python import_candidates.py /data/coverage_followup.json
+docker compose run --rm ingestion python publish_coverage.py /data/approved_amu_coverage.json
+docker compose run --rm ingestion python import_demo.py /data/targeted/baltimore_bridge.json
+docker compose run --rm ingestion python import_demo.py /data/dossiers.json
 docker compose run --rm ingestion python -m unittest -v
 ```
 
-L’importeur valide les lignes avec Pandera et écrit l’événement, les médias, les articles et les couvertures dans une transaction. Le lot pilote produit un événement et trois couvertures. Les tests couvrent le réimport, les colonnes obligatoires et l’annulation d’un lot dont un rattachement est invalide. GitHub Actions exécute les mêmes tests sur les push et les pull requests.
+Après l’import du pilote et la revue Amu TV, Baltimore et les [18 dossiers supplémentaires](data/demo/dossiers.json) portent le catalogue à **20 événements, 45 articles et 20 médias** sur une base neuve. Deux imports du lot supplémentaire ont conservé les mêmes identifiants. Pandera valide chaque fichier avant l’écriture. Le jeu DVC reste distinct pour garder les évaluations comparables.
+
+Les nouveaux angles sont des paraphrases d’extraits. Les dates des fiches désignent les événements, celles des articles peuvent correspondre à un suivi ultérieur. Le nombre de médias ne mesure pas le nombre de confirmations indépendantes. Essayer [séisme Maroc](http://localhost:8080/?q=s%C3%A9isme+Maroc), [Minab](http://localhost:8080/?q=Minab) ou [Kakhovka](http://localhost:8080/?q=Kakhovka).
 
 Pour arrêter PostgreSQL en gardant le catalogue dans son volume Docker, exécuter `docker compose stop db`.
 
@@ -216,17 +241,19 @@ docker compose run --rm --build ingestion
 docker compose up -d --build --wait frontend airflow
 ```
 
-1. Chercher [JO Paris 2024](http://localhost:8080/?q=JO+Paris+2024) avant la première publication, puis cliquer sur **Demander une collecte**. Sur une fiche incomplète, le lecteur peut aussi demander un média du pays manquant.
+1. Chercher [incendie Paris](http://localhost:8080/?q=incendie+Paris) avant la première publication, puis cliquer sur **Demander une collecte**. Sur une fiche incomplète, le lecteur peut aussi demander un média du pays manquant.
 2. Le DAG `collect_requests` traite jusqu’à dix demandes par minute. Il consulte les [dossiers enregistrés](data/demo/targeted/), puis, pour une phrase sans réponse, jusqu’à dix titres RSS correspondants observés dans les sept derniers jours. Le lecteur ne déclenche aucun appel externe. Les demandes identiques partagent un suivi. Une demande vide peut être rejouée après une nouvelle collecte.
-3. Attendre le message de vérification éditoriale. Relire le [dossier Paris](data/demo/targeted/paris_opening.json), préparé à partir de l’extrait du [Monde](https://www.lemonde.fr/sport/article/2024/07/27/jo-de-paris-2024-de-la-tension-securitaire-a-une-fete-grandiose-le-recit-d-une-ceremonie-d-ouverture-historique_6259275_3242.html) et du [Guardian](https://www.theguardian.com/sport/article/2024/jul/26/paris-olympic-games-opening-ceremony-a-high-kitch-riverside-spectacle). Les angles sont des paraphrases. Pour publier le dossier relu, exécuter séparément la commande suivante.
+
+Sur [Minab](http://localhost:8080/?event=minab-2026-02-28), les cinq articles sont visibles dès l’ouverture. L’import et le DAG `collect_requests` ajoutent les [sources locales relues](data/demo/targeted/local_sources.json) marquées `same_episode` avec un angle. Les titres RSS bruts restent à vérifier.
+3. Attendre la revue et examiner les deux articles du [dossier Notre-Dame](data/demo/targeted/notre_dame.json). Après relecture, publier séparément la fiche.
 
 ```powershell
-docker compose run --rm ingestion python targeted.py --publish /data/targeted/paris_opening.json
+docker compose run --rm ingestion python targeted.py --publish /data/targeted/notre_dame.json
 ```
 
 4. Cliquer sur **Vérifier l’état**, puis **Relancer la recherche**. Une fois la fiche publiée, le fil et la recherche y mènent directement.
 
-**Essai local.** Six demandes concurrentes ont partagé un identifiant. Les deux articles sont restés invisibles avant publication. La demande pour l’Afghanistan sur Reko Diq n’a trouvé aucun média et la lacune est restée visible. Les demandes normalisées et leurs états sont conservés dans `collection_requests`. La durée de conservation reste à définir avant une ouverture au public.
+**Essai initial sur les JO, désormais réservés à l’évaluation.** Six demandes concurrentes ont partagé un identifiant. Les deux articles sont restés invisibles avant publication. La demande pour l’Afghanistan sur Reko Diq n’a trouvé aucun média et la lacune est restée visible. Les demandes normalisées et leurs états sont conservés dans `collection_requests`. La durée de conservation reste à définir avant une ouverture au public.
 
 Pour le fait divers, répéter le parcours avec **pont Baltimore** et le fichier `/data/targeted/baltimore_bridge.json`. La [fiche publiée](http://localhost:8080/?event=baltimore-pont-2024-03-26) compare les angles de CBS News et du Monde. Si la fiche existe déjà, la recherche la retrouve directement.
 

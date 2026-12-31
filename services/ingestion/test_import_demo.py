@@ -13,6 +13,15 @@ def load_fixture():
 
 
 class ImportDemoTest(unittest.TestCase):
+    def test_archive_has_two_distinct_media_per_event(self):
+        corpus = json.loads(Path("/data/dossiers.json").read_text(encoding="utf-8"))
+        _, tables = validate_corpus(corpus)
+        articles = {a["id"]: a["media_id"] for a in tables["articles"]}
+        for event in tables["events"]:
+            ids = {c["article_id"] for c in tables["coverages"] if c["event_id"] == event["id"]}
+            self.assertGreaterEqual(len({articles[key] for key in ids}), 2, event["id"])
+            self.assertTrue(event["reported_in_common"])
+
     def test_missing_title_is_rejected(self):
         corpus = load_fixture()
         for article in corpus["articles"]:

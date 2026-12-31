@@ -2,6 +2,8 @@
 
 Si le jury demande où une fonctionnalité est codée, ouvrir le [guide des fichiers et fonctions](REPERES_CODE.md).
 
+Pour distinguer les outils intégrés de ceux qui restent à démontrer, ouvrir la [grille MLOps](GRILLE_MLOPS.md).
+
 Le parcours de huit minutes est suivi d’une [fiche de vérification par outil](#vérification-technique-par-le-jury). Garder du temps supplémentaire si le jury veut relancer chaque test.
 
 **Ouverture.** « Quand deux médias racontent le même événement, comment retrouver ce qu’ils ont en commun et ce que chacun met en avant ? Je vais vous montrer comment remonter de chaque angle à sa source. »
@@ -27,6 +29,8 @@ Ouvrir [le fil](http://localhost:8080), [Airflow](http://localhost:8081), [Grafa
 
 ## 0 à 2 min · Une accusation, deux attributions
 
+Montrer les quatre rubriques. Ouvrir Minab directement et comparer les cinq articles. Iran Press, CBS News et The Times of Israel ont été ajoutés automatiquement après relecture. Sur Reko Diq, la lacune afghane reste visible.
+
 1. Ouvrir Reko Diq depuis le fil, puis revenir au fil et saisir **Le Pakistan accuse l’Inde après une attaque contre une mine**. Les deux chemins ouvrent [la même fiche](http://localhost:8080/?event=reko-diq-briefing-2026-12-21).
 2. Montrer les quatre couvertures. Dans les versions contestées, distinguer l’accusation des responsables pakistanais et le démenti du ministère indien. Cliquer sur une référence pour rejoindre la couverture, puis montrer le lien d’origine.
 3. « Amu TV aborde le point de vue de Kaboul mais sa rédaction est basée aux États-Unis. Il manque donc toujours un média établi en Afghanistan. » Montrer aussi le crédit Associated Press sur ABC News. Une reprise ne constitue pas une confirmation supplémentaire.
@@ -35,15 +39,15 @@ Ouvrir [le fil](http://localhost:8080), [Airflow](http://localhost:8081), [Grafa
 
 Chercher **pont Baltimore** et ouvrir [la fiche](http://localhost:8080/?event=baltimore-pont-2024-03-26). Le 26 mars 2024, [Le Monde](https://www.lemonde.fr/international/article/2024/03/26/a-baltimore-le-cargo-dali-provoque-l-effondrement-spectaculaire-et-accidentel-du-pont-francis-scott-key_6224319_3210.html) insiste sur l’alerte de l’équipage dans son extrait. [CBS News](https://www.cbsnews.com/news/francis-scott-key-bridge-baltimore-condition-container-ship-what-we-know-how-collapse-happened/) revient sur les inspections du pont. Les angles affichés sont des paraphrases.
 
-Dans un autre onglet, chercher **JO Paris 2024** et cliquer sur **Demander une collecte**. Laisser l’onglet ouvert. Airflow relève les demandes chaque minute. Montrer que les candidats restent privés tant que la vérification éditoriale est en attente. Les données viennent de fichiers locaux.
+Dans un autre onglet, chercher **incendie Paris** et cliquer sur **Demander une collecte**. Laisser l’onglet ouvert. Airflow relève les demandes chaque minute. Montrer que les candidats restent privés tant que la vérification éditoriale est en attente. Les données viennent de fichiers locaux.
 
-Après relecture du [dossier Paris](../data/demo/targeted/paris_opening.json), publier avec la commande suivante, puis cliquer sur **Vérifier l’état** et **Relancer la recherche**.
+Après relecture du [dossier Notre-Dame](../data/demo/targeted/notre_dame.json), publier avec la commande suivante, puis cliquer sur **Vérifier l’état** et **Relancer la recherche**.
 
 ```powershell
-docker compose run --rm ingestion python targeted.py --publish /data/targeted/paris_opening.json
+docker compose run --rm ingestion python targeted.py --publish /data/targeted/notre_dame.json
 ```
 
-Si Paris est déjà visible, montrer sa fiche et l’historique de `collect_requests` sans supprimer de données. Sur une installation neuve, pour préparer Baltimore, demander d’abord **pont Baltimore**, attendre la revue, puis utiliser la même commande avec `/data/targeted/baltimore_bridge.json`.
+Si Notre-Dame est déjà visible, montrer sa fiche et l’historique de `collect_requests` sans supprimer de données. Sur une installation neuve, pour préparer Baltimore, demander d’abord **pont Baltimore**, attendre la revue, puis utiliser la même commande avec `/data/targeted/baltimore_bridge.json`.
 
 ## 4 à 5 min 30 · Échec et reprise
 
@@ -98,9 +102,9 @@ docker compose exec -T db psql -U fakenews -c "SELECT count(*), count(DISTINCT (
 docker compose run --rm ingestion python -m unittest -v test_import_demo test_import_candidates
 ```
 
-Montrer 4 couvertures pour Reko Diq et 2 pour Baltimore sur la base préparée. Le lot GDELT de démonstration donne 5 lignes et 5 clés distinctes, même après deux imports. Montrer la [clé primaire](../services/ingestion/schema.sql) et le `ON CONFLICT` dans [import_candidates.py](../services/ingestion/import_candidates.py).
+Montrer les 20 dossiers de départ, dont 4 couvertures pour Reko Diq et 2 pour Baltimore sur la base préparée. Le lot GDELT de démonstration donne 5 lignes et 5 clés distinctes, même après deux imports. Montrer la [clé primaire](../services/ingestion/schema.sql) et le `ON CONFLICT` dans [import_candidates.py](../services/ingestion/import_candidates.py).
 
-Dans ce même fichier, suivre `normalize_batch` puis `import_batch`. pandas transforme les métadonnées en tableau. Pandera contrôle les colonnes, types, URL et doublons avant écriture. Ouvrir [le test du titre manquant](../services/ingestion/test_import_demo.py) et [celui de l’URL invalide](../services/ingestion/test_import_candidates.py). Les quatre tests doivent afficher `OK`. Le rejet est attendu. Une erreur SQL provoquée ensuite vérifie aussi l’annulation complète de la transaction.
+Dans ce même fichier, suivre `normalize_batch` puis `import_batch`. pandas transforme les métadonnées en tableau. Pandera contrôle les colonnes, types, URL et doublons avant écriture. Ouvrir [le test du titre manquant](../services/ingestion/test_import_demo.py) et [celui de l’URL invalide](../services/ingestion/test_import_candidates.py). Les cinq tests doivent afficher `OK`. Le rejet est attendu. Une erreur SQL provoquée ensuite vérifie aussi l’annulation complète de la transaction.
 
 ### 3. Apache Airflow et connecteurs de collecte
 
@@ -109,12 +113,12 @@ Dans [Airflow](http://localhost:8081), ouvrir chaque DAG, puis une exécution, s
 | DAG | Déclenchement | Preuve à montrer |
 | --- | --- | --- |
 | [import_gdelt](../infra/airflow/dags/import_gdelt.py) | Quotidien ou manuel | 5 rattachements traités. Avec le lot absent, deux tentatives puis `failed`. |
-| [collect_requests](../infra/airflow/dags/collect_requests.py) | Chaque minute | Une demande pour Paris passe de `queued` à `review`, puis à `published` après la commande éditoriale. |
+| [collect_requests](../infra/airflow/dags/collect_requests.py) | Chaque minute | Une demande pour Notre-Dame passe de `queued` à `review`, puis à `published` après la commande éditoriale. |
 | [collect_rss](../infra/airflow/dags/collect_rss.py) | Horaire, en pause après essai | Ouvrir le passage planifié du 30 décembre 2026 et les journaux de `ingest`. |
 
 ```powershell
 docker compose exec -T airflow airflow dags list-runs import_gdelt -o plain | Select-Object -First 6
-docker compose exec -T db psql -U fakenews -c "SELECT id,status,event_key FROM collection_requests WHERE query='jo paris 2024';"
+docker compose exec -T db psql -U fakenews -c "SELECT id,status,event_key FROM collection_requests WHERE query='incendie paris';"
 docker compose run --rm ingestion python -m unittest -v test_event_registry test_find_coverage test_targeted test_feeds
 ```
 
@@ -207,7 +211,7 @@ Ouvrir `evaluation/drift.html` ou l’artefact `drift.html` dans MLflow. Dans [d
 
 **Preuve vérifiée.** Sur le [push du commit 63d9623](https://github.com/ziko247/FakeNews/actions/runs/52588782247), le job `test` a réussi. Les jobs `publish` et `verify` ont été ignorés car le déclencheur était un push de branche.
 
-Ouvrir [le test de branche sur GitHub](https://github.com/ziko247/FakeNews/actions/runs/52588782247) et le job `test`. Montrer les cinq constructions et la recherche par le proxy dans [le script de CI](../.github/scripts/test-images.sh). Le commit `63d9623` précède le connecteur RSS. Avec les changements locaux, 15 tests d’ingestion et 7 tests API passent.
+Ouvrir [le test de branche sur GitHub](https://github.com/ziko247/FakeNews/actions/runs/52588782247) et le job `test`. Montrer les cinq constructions et la recherche par le proxy dans [le script de CI](../.github/scripts/test-images.sh). Le commit `63d9623` précède le connecteur RSS. Avec les changements locaux, 17 tests d’ingestion et 8 tests API passent.
 
 Dans [le workflow](../.github/workflows/ingestion.yml), distinguer le test sur branche ou PR des jobs `publish` et `verify` réservés aux tags de version. Montrer [les cinq noms d’images](../compose.images.yaml). Un job ignoré sur une branche ne valide pas la publication. Aucun tag à créer devant le jury. La livraison sur GHCR reste à confirmer.
 

@@ -23,7 +23,7 @@ def is_article_url(value):
 TIMESTAMP = pa.Column(object, pa.Check(lambda value: isinstance(value, datetime), element_wise=True), nullable=True)
 OPTIONAL_TEXT = pa.Column(object, pa.Check(lambda value: isinstance(value, str), element_wise=True), nullable=True)
 CANDIDATE_SCHEMA = pa.DataFrameSchema({
-    "provider": pa.Column(object, pa.Check.isin(["event_registry", "gdelt_doc_2", "manual_review", "global_voices"])),
+    "provider": pa.Column(object, pa.Check.isin(["event_registry", "gdelt_doc_2", "manual_review", "global_voices", "newsapi"])),
     "event_key": pa.Column(object, pa.Check(lambda value: isinstance(value, str) and bool(value.strip()), element_wise=True)),
     "url": pa.Column(object, pa.Check(is_article_url, element_wise=True)),
     "article_uri": OPTIONAL_TEXT,
@@ -109,7 +109,7 @@ def discovery_rows(batch):
 def normalize_batch(batch):
     if not isinstance(batch, dict):
         raise ValueError("Le lot doit être un objet JSON.")
-    if batch.get("provider") in {"gdelt_doc_2", "manual_review", "global_voices"}:
+    if batch.get("provider") in {"gdelt_doc_2", "manual_review", "global_voices", "newsapi"}:
         rows = list(discovery_rows(batch))
     else:
         rows = list(event_registry_rows(batch))

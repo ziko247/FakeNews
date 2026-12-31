@@ -8,6 +8,8 @@ from urllib.error import HTTPError
 import psycopg
 
 from feeds import refresh
+from groups import cluster
+from datetime import datetime, timedelta, timezone
 from targeted import process_pending, publish
 
 
@@ -16,6 +18,44 @@ ITEM = b"""<item><title>Festival de Tanger</title><link>https://fr.globalvoices.
 
 
 class FeedTest(unittest.TestCase):
+    @patch("feeds.fetch")
+    def test_newsapi_group_request(self, fetch):
+        posts = [{"title": "Earthquake damages central Tokyo station " + word,
+                  "url": f"https://example.org/{word}", "source": {"name": word},
+                  "publishedAt": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}
+                 for word in ("morning", "today")]
+        fetch.return_value = json.dumps({"status": "ok", "articles": posts}).encode()
+        refresh(self.db, "news")
+        refresh(self.db, "news")
+        fetch.assert_called_once()
+        self.db.execute("INSERT INTO collection_requests (query) VALUES ('tokyo morning')")
+        self.assertEqual(process_pending(self.db), 0)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM feed_matches").fetchone(), (2,))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM events").fetchone(), (0,))
+
+    def test_groups(self):
+        t = datetime.now(timezone.utc)
+        title = "Earthquake damages central Tokyo station"
+        rows = [("a", title, t), ("b", title + " today", t),
+                ("c", "Earthquake damages central Lima airport", t),
+                ("d", title, t + timedelta(days=3)), ("e", "Football championship", t)]
+        self.assertEqual([anchor for _, anchor, _ in cluster(rows)], ["a", "a", "c", "d"])
+        rows = [("x", "President Silva discusses Luma strikes", t),
+                ("y", "New poll on Silva and the Luma attack", t),
+                ("z", "Stocks crash after elections", t)]
+        self.assertEqual([anchor for _, anchor, _ in cluster(rows)], ["x", "x"])
+
+    @patch("feeds.fetch")
+    def test_api(self, fetch):
+        post = {"title": {"rendered": "Earthquake in Tokyo &amp; Kyoto"},
+                "link": "https://globalvoices.org/example/", "date_gmt": "2026-12-29T08:00:00"}
+        fetch.return_value = json.dumps([post, post]).encode()
+        refresh(self.db, "en", api=True)
+        refresh(self.db, "en")
+        fetch.assert_called_once()
+        self.assertEqual(self.db.execute("SELECT title FROM coverage_candidates").fetchall(),
+                         [("Earthquake in Tokyo & Kyoto",)])
+
     def setUp(self):
         self.db = psycopg.connect()
         self.addCleanup(self.db.close)

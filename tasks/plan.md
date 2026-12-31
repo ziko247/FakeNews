@@ -1,5 +1,7 @@
 # Plan de développement FakeNews
 
+Les [quatre consignes du professeur](../docs/PLAN_CONSIGNES_PROF.md) fixent les prochaines priorités. La publication des nouvelles fiches passe par une validation administrative. Les groupes automatiques restent privés.
+
 Référence produit et architecture envisagée dans la [fiche de conception technique](../docs/FICHE_CONCEPTION_TECHNIQUE.md). Le [suivi des tâches](todo.md) indique les critères et les vérifications de chaque incrément.
 
 ## Point de départ

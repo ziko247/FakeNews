@@ -144,6 +144,8 @@ def main():
         language, tables = validate_corpus(json.loads(args.corpus.read_text(encoding="utf-8")))
         with psycopg.connect() as connection:
             write_catalog(connection, language, tables)
+            from targeted import publish_local_sources
+            publish_local_sources(connection)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, pa.errors.SchemaErrors, psycopg.Error) as error:
         print(f"Échec de l’import. {error}", file=sys.stderr)
         return 1

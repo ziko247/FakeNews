@@ -1,5 +1,14 @@
 # Suivi du développement FakeNews
 
+- [x] 13. Comparer deux API sur « earthquake ». NewsData.io a renvoyé 10 articles de 5 sources et NewsAPI.org 96 de 65. Import thématique NewsAPI testé dans Airflow avec 99 candidats de 62 sources.
+- [x] 14. Tester le DAG collect_news et le verrou de six heures. Exécution manuelle réussie et deuxième appel bloqué en test.
+- [ ] 14. Vérifier deux créneaux automatiques successifs et la fraîcheur des articles.
+- [ ] 15. E5 et Model Registry reportés.
+- [x] 16. Regrouper les titres et étendre les demandes locales aux groupes. 32 titres retenus dans 24 groupes provisoires sur la base locale. 21 tests ingestion et 8 tests API réussis.
+- [ ] 16. Mesurer les erreurs de regroupement sur des épisodes annotés et des traductions.
+
+- [x] Ajouter automatiquement les sources locales relues. Après réimport, Edge affiche 5 articles sur Minab et 4 sur Reko Diq avec la lacune AF. Les 18 tests d’ingestion et les 8 tests API passent.
+
 Les tâches suivent le [plan](plan.md). La colonne Contrôle décrit la preuve attendue avant de cocher une tâche.
 
 | État | Tâche | Dépendance | Contrôle |
@@ -22,5 +31,8 @@ Les tâches suivent le [plan](plan.md). La colonne Contrôle décrit la preuve a
 | [x] | **11. Livraison locale.** Construire, tester et récupérer les cinq images versionnées. | 6 locale, 7, 9, 10 locale | [Registre temporaire](../README.md#livraison-des-images-docker). Mêmes identifiants après téléchargement, démarrage sans reconstruction, 18 tests réussis, deux DAG chargés et proxy vérifié. Workflow validé par actionlint 1.7.12. |
 | [ ] | **11. Livraison GitHub Actions et GHCR.** Vérifier le workflow à distance. | 11 locale | [Test de branche réussi sur 63d9623](https://github.com/ziko247/FakeNews/actions/runs/52588782247). Tester une pull request, publier les cinq images avec un tag Git et vérifier leur démarrage sur un second runner. |
 | [x] | **12. Répétition locale de soutenance.** Comparer un dossier international et un fait divers. | 11 locale | [Guide de démonstration](../docs/DEMO_SOUTENANCE.md). Reko Diq et Baltimore vérifiés dans Edge, collecte puis publication séparée, échec et reprise visibles dans Grafana, restauration DVC identique, deux exécutions MLflow et rapport Evidently vérifiés. 23 tests réussis. Livraison locale testée à l’étape 11. |
+| [x] | **Fil thématique et comparaison.** Ajouter 18 dossiers et afficher les médias dès le fil. | 12 locale | [Lot annoté](../data/demo/dossiers.json) rejoué deux fois. 20 fiches ouvertes dans Edge, 42 liens distincts et 18 médias. Rubriques, retour au fil, recherches FR, EN et AR contrôlés à 320, 375 et 1 280 px. 29 tests locaux réussis. DVC conserve son jeu de six événements. |
+| [x] | **Suivi des demandes locales.** Reprendre le suivi et relancer une recherche vide. | 10 | Minab, Iran testé dans Edge avec rechargement, un seul POST et passage à `review` via Airflow. Délai de 90 s et reprise après résultat vide testés avec réponses simulées. 17 tests ingestion et 8 tests API réussis. |
+| [ ] | **Grille MLOps.** Versionner le moteur E5 puis servir une prédiction avec cette version. | 9 | [Audit des 15 critères](../docs/GRILLE_MLOPS.md). MLflow Tracking fonctionne, registre vide et E5 hors ligne. |
 
 Après la tâche 3, vérifier le premier lot de bout en bout et confirmer le coût avant de programmer sa collecte. Après la tâche 7, vérifier la publication d’une fiche et une collecte en échec. Après la tâche 12, répéter la démonstration à partir de la procédure du README.
