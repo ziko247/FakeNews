@@ -93,7 +93,7 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(process_pending(self.db), 0)
         dossier = {
             "annotation_language": "fr",
-            "events": [{"id": "festival", "title": "Festival", "date": "2026-12-29",
+            "events": [{"id": "festival", "title": "Incendie au festival", "date": "2026-12-29", "category": "incendies",
                         "location": {"city": "Tanger", "country_code": "MA"}, "concerned_country_codes": ["MA"],
                         "summary": "Exemple fictif", "disputed_claims": [], "reported_in_common": []}],
             "media": [{"id": "global-voices", "name": "Global Voices", "country_code": None}],

@@ -1,9 +1,16 @@
 import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+import psycopg
+from psycopg.rows import dict_row
+
+import app
 
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -16,6 +23,31 @@ def get_json(path):
 
 
 class CatalogAPITest(unittest.TestCase):
+    def test_category_before_pagination(self):
+        with psycopg.connect(row_factory=dict_row) as db, db.transaction(force_rollback=True):
+            db.execute("""
+                CREATE TEMP TABLE events AS
+                SELECT 'test-' || n AS id, 'Test' AS title, 'Paris' AS city, 'FR' AS country_code,
+                       '' AS summary, current_date - n AS event_date,
+                       CASE WHEN n=101 THEN 'incendies' ELSE 'accidents' END AS category
+                FROM generate_series(1,101) n
+            """)
+            with patch.object(app, "read_catalog", return_value=nullcontext(db)):
+                self.assertEqual(app.list_events(limit=100)["next_offset"], 100)
+                page = app.list_events(limit=100, category="incendies")
+                self.assertEqual([e["id"] for e in page["events"]], ["test-101"])
+                self.assertIsNone(page["next_offset"])
+
+    def test_category_across_routes(self):
+        page = get_json("/events?category=incendies&limit=1")
+        self.assertEqual(page["next_offset"], 1)
+        self.assertEqual(page["events"][0]["category"], "incendies")
+        query = "/search?q=Minab&category="
+        self.assertEqual(get_json(query + "accidents")["events"], [])
+        result = get_json(query + "conflits")["events"][0]
+        self.assertEqual(result["category"], "conflits")
+        self.assertEqual(get_json("/events/" + result["id"])["category"], "conflits")
+
     def test_archive_search_and_sources(self):
         for query in ["séisme Maroc", "Morocco earthquake", "زلزال الحوز"]:
             with self.subTest(query=query):
@@ -92,6 +124,7 @@ class CatalogAPITest(unittest.TestCase):
     def test_invalid_queries(self):
         for path, status in [
             ("/events/missing", 404), ("/events?limit=0", 422), ("/events?offset=-1", 422),
+            ("/events?category=sport", 422), ("/search?q=Minab&category=sport", 422),
             ("/search?q=%20%20", 422), ("/search?q=%00", 422), ("/search?q=" + "x" * 251, 422),
         ]:
             with self.subTest(path=path):

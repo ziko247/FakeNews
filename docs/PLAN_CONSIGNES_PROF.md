@@ -1,6 +1,6 @@
 # FakeNews — Plan de conception pour les quatre consignes du professeur
 
-Proposition du 31 décembre 2026. Les critères ci-dessous restent à vérifier. Les numéros de la feuille de route existante sont conservés. Ce plan précise notamment la publication prévue à l’étape 18. L’étape 15 reste reportée.
+Le 31 décembre 2026, la phase A est vérifiée. Les phases B à D restent à réaliser. Ce plan précise notamment la publication prévue à l’étape 18. L’étape 15 reste reportée.
 
 ## 1. Comparer les médias à une déclaration officielle
 
@@ -55,13 +55,13 @@ Séparer le type de média (chaîne, journal, revue, site indépendant, agence) 
 
 ## 3. Filtrer par catégorie
 
-Les rubriques existent dans `frontend/app.js`. La fonction `topic` les déduit du préfixe de l’identifiant et le navigateur filtre uniquement la page reçue. Ce mécanisme ne suffit pas pour les nouveaux événements.
+La phase A remplace le classement par préfixe dans le navigateur. La colonne `events.category` porte la catégorie et les deux services filtrent en SQL. La correction depuis l’administration relève de la phase B.
 
 - Enregistrer une catégorie principale par événement. Reprendre les quatre rubriques actuelles, conflits et tensions, catastrophes, accidents et incendies. Migrer les anciennes fiches, puis laisser l’administrateur corriger la suggestion avant publication.
 - Ajouter un paramètre facultatif `category` à `GET /events` et `GET /search`. Appliquer le filtre SQL avant la pagination du fil et avant la limite des dix résultats du moteur de recherche.
 - Conserver la catégorie dans l’URL, la recherche et le retour au fil. Repartir de la première page au changement de filtre. Prévoir « Toutes les catégories » et un message si aucun résultat ne correspond.
 
-**Contrôle prévu.** Créer un jeu de test de plus de 100 fiches dont le seul incendie se trouve sur la dernière page du fil complet. Le filtre doit le retrouver dès sa première page.
+**Contrôle réalisé.** Deux tables temporaires de 101 fiches isolent les essais. L’unique incendie placé en dernier apparaît en premier après filtrage du fil et de la recherche.
 
 ## 4. Valider les événements dans une administration privée
 

@@ -1,5 +1,12 @@
 # Suivi du développement FakeNews
 
+## Consignes du professeur
+
+- [x] **Phase A, 31 décembre 2026.** Migrer les catégories et filtrer le fil et la recherche côté serveur. Les 20 événements et 45 couvertures sont conservés. L’unique incendie en position 101 remonte dans le fil et la recherche filtrés. Parcours Edge vérifié à 320, 375 et 1 280 px, y compris une recherche vide, le retour depuis Minab et un ancien lien de rubrique. Les 39 tests locaux passent.
+- [ ] **Phase B.** Ajouter la file privée et la validation administrative selon le [plan](../docs/PLAN_CONSIGNES_PROF.md).
+
+## Collecte et regroupement
+
 - [x] 13. Comparer deux API sur « earthquake ». NewsData.io a renvoyé 10 articles de 5 sources et NewsAPI.org 96 de 65. Import thématique NewsAPI testé dans Airflow avec 99 candidats de 62 sources.
 - [x] 14. Tester le DAG collect_news et le verrou de six heures. Exécution manuelle réussie et deuxième appel bloqué en test.
 - [ ] 14. Vérifier deux créneaux automatiques successifs et la fraîcheur des articles.

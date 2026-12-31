@@ -5,7 +5,7 @@ from pathlib import Path
 import pandera.pandas as pa
 import psycopg
 
-from import_demo import validate_corpus, write_catalog
+from import_demo import migrate_categories, validate_corpus, write_catalog
 
 
 def load_fixture():
@@ -13,6 +13,31 @@ def load_fixture():
 
 
 class ImportDemoTest(unittest.TestCase):
+    def test_category_migration_preserves_corrections(self):
+        with psycopg.connect() as db, db.transaction(force_rollback=True):
+            db.execute("CREATE SCHEMA migration_test")
+            db.execute("SET LOCAL search_path TO migration_test")
+            db.execute("CREATE TABLE events (id text PRIMARY KEY)")
+            db.execute("INSERT INTO events VALUES ('minab-2026-02-28'), ('minab-inconnu')")
+            migrate_categories(db)
+            self.assertEqual(dict(db.execute("SELECT id, category FROM events")),
+                             {"minab-2026-02-28": "conflits", "minab-inconnu": None})
+            db.execute("UPDATE events SET category='accidents' WHERE category IS NOT NULL")
+            migrate_categories(db)
+            self.assertEqual(db.execute("SELECT category FROM events WHERE id='minab-2026-02-28'").fetchone(),
+                             ("accidents",))
+
+    def test_new_category_required(self):
+        corpus = load_fixture()
+        event = corpus["events"][0]
+        event["category"] = "sport"
+        with self.assertRaises(pa.errors.SchemaErrors):
+            validate_corpus(corpus)
+        del event["category"]
+        event["id"] = "reko-inconnu"
+        with self.assertRaises(pa.errors.SchemaErrors):
+            validate_corpus(corpus)
+
     def test_archive_has_two_distinct_media_per_event(self):
         corpus = json.loads(Path("/data/dossiers.json").read_text(encoding="utf-8"))
         _, tables = validate_corpus(corpus)

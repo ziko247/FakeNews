@@ -9,6 +9,7 @@ docker compose run --rm --pull never ingestion python publish_coverage.py /data/
 docker compose run --rm --pull never ingestion python import_demo.py /data/targeted/baltimore_bridge.json
 docker compose run --rm --pull never ingestion python import_demo.py /data/dossiers.json
 docker compose up -d --no-build --wait --wait-timeout 180 frontend airflow
+docker compose exec -T search python -m unittest -v
 docker compose exec -T catalog-api python -m unittest -v
 docker compose exec -T airflow /home/airflow/import-env/bin/python /import/targeted.py
 curl -fsS "http://127.0.0.1:${FRONTEND_PORT:-8080}/" > /dev/null

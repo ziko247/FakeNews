@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS events (
 );
 
 ALTER TABLE events ADD COLUMN IF NOT EXISTS search_titles text NOT NULL DEFAULT '';
+ALTER TABLE events ADD COLUMN IF NOT EXISTS category text
+    CHECK (category IN ('conflits', 'catastrophes', 'accidents', 'incendies'));
 
 CREATE TABLE IF NOT EXISTS media (
     id text PRIMARY KEY,

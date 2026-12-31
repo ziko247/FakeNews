@@ -13,6 +13,9 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
 
+Category = Literal["conflits", "catastrophes", "accidents", "incendies"]
+
+
 class Location(BaseModel):
     city: str
     country_code: str
@@ -20,6 +23,7 @@ class Location(BaseModel):
 
 class EventSummary(BaseModel):
     id: str
+    category: Category | None
     title: str
     date: date
     location: Location
@@ -105,7 +109,7 @@ def read_catalog():
 
 
 FEED_SELECT = """
-    SELECT id, title, event_date AS date, summary,
+    SELECT id, category, title, event_date AS date, summary,
            jsonb_build_object('city', city, 'country_code', country_code) AS location,
            ARRAY(SELECT DISTINCT m.name FROM coverages c
                  JOIN articles a ON a.id = c.article_id JOIN media m ON m.id = a.media_id
@@ -116,12 +120,13 @@ FEED_SELECT = """
 
 @app.get("/events", response_model=EventPage)
 def list_events(limit: Annotated[int, Query(ge=1, le=100)] = 20,
-                offset: Annotated[int, Query(ge=0)] = 0):
+                offset: Annotated[int, Query(ge=0)] = 0, category: Category | None = None):
     with read_catalog() as connection:
         rows = connection.execute(FEED_SELECT + """
+            WHERE (%s::text IS NULL OR category = %s)
             ORDER BY event_date DESC, id
             LIMIT %s OFFSET %s
-        """, (limit + 1, offset)).fetchall()
+        """, (category, category, limit + 1, offset)).fetchall()
     return {"events": rows[:limit], "next_offset": offset + limit if len(rows) > limit else None}
 
 
@@ -172,11 +177,13 @@ def get_collection(request_id: UUID):
 
 
 @app.get("/search", response_model=SearchResults)
-def search_catalog(q: Annotated[str, Query(min_length=1, max_length=250)]):
-    query = clean_query(q)
+def search_catalog(q: Annotated[str, Query(min_length=1, max_length=250)], category: Category | None = None):
+    params = {"q": clean_query(q)}
+    if category:
+        params["category"] = category
 
     try:
-        with urlopen(f"http://search:8000/search?{urlencode({'q': query})}", timeout=5) as response:
+        with urlopen(f"http://search:8000/search?{urlencode(params)}", timeout=5) as response:
             event_ids = [match["id"] for match in load(response)["matches"]]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise HTTPException(status_code=503, detail="Recherche temporairement indisponible.") from error
@@ -195,7 +202,7 @@ def search_catalog(q: Annotated[str, Query(min_length=1, max_length=250)]):
 def get_event(event_id: str):
     with read_catalog() as connection:
         event = connection.execute("""
-            SELECT id, title, event_date AS date, summary, concerned_country_codes,
+            SELECT id, category, title, event_date AS date, summary, concerned_country_codes,
                    jsonb_build_object('city', city, 'country_code', country_code) AS location,
                    annotation_language, reported_in_common, disputed_claims
             FROM events

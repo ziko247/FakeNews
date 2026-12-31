@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
@@ -17,6 +17,7 @@ SEARCH_EVENTS = """
                tsvector_to_array(to_tsvector('french', translate(title || ' ' || city, '’', chr(39)))) AS heading,
                tsvector_to_array(to_tsvector('french', translate(summary || ' ' || search_titles, '’', chr(39)))) AS body
         FROM events
+        WHERE (%s::text IS NULL OR category = %s)
     )
     SELECT id, matches.total + 3 * matches.heading AS score
     FROM documents CROSS JOIN query
@@ -34,7 +35,8 @@ SEARCH_EVENTS = """
 
 
 @app.get("/search")
-def search_events(q: Annotated[str, Query(min_length=1, max_length=250)]):
+def search_events(q: Annotated[str, Query(min_length=1, max_length=250)],
+                  category: Literal["conflits", "catastrophes", "accidents", "incendies"] | None = None):
     query = q.strip()
     if not query or "\x00" in query:
         raise HTTPException(status_code=422, detail="Saisissez une phrase ou des mots-clés.")
@@ -43,7 +45,7 @@ def search_events(q: Annotated[str, Query(min_length=1, max_length=250)]):
         with psycopg.connect(row_factory=dict_row, connect_timeout=2) as connection:
             connection.execute("SET TRANSACTION READ ONLY")
             connection.execute("SET LOCAL statement_timeout = '2s'")
-            matches = connection.execute(SEARCH_EVENTS, (query,)).fetchall()
+            matches = connection.execute(SEARCH_EVENTS, (query, category, category)).fetchall()
     except (psycopg.OperationalError, psycopg.errors.UndefinedTable, psycopg.errors.QueryCanceled) as error:
         raise HTTPException(status_code=503, detail="Recherche temporairement indisponible.") from error
 

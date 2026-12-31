@@ -5,15 +5,14 @@ const eventId = params.get("event");
 const searchQuery = (params.get("q") ?? "").trim();
 const pageSize = 100;
 const sections = {
-  "Conflits et tensions": ["reko", "cachemire", "minab", "caracas", "gaza", "kakhovka"],
-  "Catastrophes": ["mandalay", "valence", "derna", "haouz", "pazarcik"],
-  "Accidents": ["potomac", "muan", "titan", "adamuz", "ahmedabad", "baltimore"],
-  "Incendies": ["palisades", "crans", "lahaina", "notre"],
+  conflits: "Conflits et tensions",
+  catastrophes: "Catastrophes",
+  accidents: "Accidents",
+  incendies: "Incendies",
 };
-const section = Object.hasOwn(sections, params.get("rubrique")) ? params.get("rubrique") : "";
-function topic(event) {
-  return Object.keys(sections).find(name => sections[name].includes(event.id.split("-")[0])) || "Actualité";
-}
+// Les anciens favoris utilisaient le libellé français dans « rubrique ».
+const section = Object.keys(sections).find(key =>
+  key === params.get("category") || sections[key] === params.get("rubrique")) || "";
 const requestedOffset = Number(params.get("offset"));
 const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0 ? requestedOffset : 0;
 const countries = new Intl.DisplayNames("fr", { type: "region" });
@@ -38,33 +37,31 @@ function countryName(code) {
   return code ? countries.of(code) : "Pays non renseigné";
 }
 
-function feedUrl(start, name = section) {
+function feedUrl(start, name = section, phrase = searchQuery) {
   const query = new URLSearchParams();
-  if (start) query.set("offset", start);
-  if (name) query.set("rubrique", name);
+  if (phrase) query.set("q", phrase);
+  else if (start) query.set("offset", start);
+  if (name) query.set("category", name);
   return query.size ? `/?${query}` : "/";
 }
 
 function eventUrl(id) {
   const query = new URLSearchParams({ event: id });
   if (searchQuery) query.set("q", searchQuery);
-  else {
-    if (offset) query.set("offset", offset);
-    if (section) query.set("rubrique", section);
-  }
+  else if (offset) query.set("offset", offset);
+  if (section) query.set("category", section);
   return `/?${query}`;
 }
 
 function returnLink() {
-  const href = searchQuery ? `/?${new URLSearchParams({ q: searchQuery })}` : feedUrl(offset);
-  return link(searchQuery ? "Retour aux résultats" : "Retour au fil", href, "back-link");
+  return link(searchQuery ? "Retour aux résultats" : "Retour au fil", feedUrl(offset), "back-link");
 }
 
 function eventMeta(event) {
   const meta = element("p", undefined, "meta");
   const date = element("time", dates.format(new Date(event.date)));
   date.dateTime = event.date;
-  meta.append(element("span", topic(event), "topic"), date,
+  meta.append(element("span", sections[event.category] || "Non classé", "topic"), date,
     element("span", `${event.location.city}, ${countryName(event.location.country_code)}`));
   return meta;
 }
@@ -83,7 +80,15 @@ function showFeedHeader() {
   input.maxLength = 250;
   input.required = true;
   input.value = searchQuery;
-  input.placeholder = "Rechercher un événement, un lieu…";
+  input.placeholder = section ? `Dans « ${sections[section]} »…` : "Rechercher un événement, un lieu…";
+  if (section) {
+    const filter = element("input");
+    filter.type = "hidden";
+    filter.name = "category";
+    filter.value = section;
+    form.append(filter);
+    label.textContent = `Rechercher dans ${sections[section]}`;
+  }
   const fields = element("div", undefined, "search-fields");
   const submit = element("button", "Rechercher");
   submit.type = "submit";
@@ -191,23 +196,24 @@ function collectionRequest(payload, label) {
 }
 
 function showFeed(feed) {
-  let events = feed.events;
+  const events = feed.events;
+  const nav = element("nav", undefined, "sections");
+  nav.setAttribute("aria-label", "Catégories");
+  for (const key of ["", ...Object.keys(sections)]) {
+    const tab = link(sections[key] || "Toutes les catégories", feedUrl(0, key));
+    if (section === key) tab.setAttribute("aria-current", "page");
+    nav.append(tab);
+  }
+  page.append(nav);
   if (searchQuery) {
     document.title = "FakeNews · Résultats de recherche";
-    page.append(link("Retour au fil", "/", "back-link"), element("h1", `Résultats pour « ${searchQuery} »`, "result-heading"));
+    page.append(link("Retour au fil", feedUrl(0, section, ""), "back-link"), element("h1", `Résultats pour « ${searchQuery} »`, "result-heading"));
   } else {
-    const nav = element("nav", undefined, "sections");
-    nav.setAttribute("aria-label", "Rubriques");
-    for (const name of ["", ...Object.keys(sections)]) {
-      const tab = link(name || "Tous les dossiers", feedUrl(0, name));
-      if (section === name) tab.setAttribute("aria-current", "page");
-      nav.append(tab);
-    }
-    if (section) events = events.filter(event => topic(event) === section);
     const title = element("div", undefined, "section-title");
-    title.append(element("h1", section || "À la une"),
-      element("span", `${events.length} dossier${events.length === 1 ? "" : "s"}`, "tally"));
-    page.append(nav, title);
+    const scope = offset || feed.next_offset !== null ? " sur cette page" : "";
+    title.append(element("h1", sections[section] || "À la une"),
+      element("span", `${events.length} dossier${events.length === 1 ? "" : "s"}${scope}`, "tally"));
+    page.append(title);
   }
   const lead = !searchQuery && !offset && events.length >= 3;
   let list = element("ul", undefined, lead ? "front" : "feed-list");
@@ -229,10 +235,12 @@ function showFeed(feed) {
     list.append(card);
   }
   if (!events.length) {
-    const message = searchQuery ? "Aucun événement trouvé dans le corpus. Essaie avec d’autres mots-clés."
+    const message = section ? "Aucun résultat dans cette catégorie."
+      : searchQuery ? "Aucun événement trouvé dans le corpus. Essaie avec d’autres mots-clés."
       : "Aucun événement sur cette page.";
     page.append(element("p", message, "notice"));
-    if (searchQuery) page.append(collectionRequest({ q: searchQuery }, "Demander une collecte"));
+    if (section) page.append(link("Voir toutes les catégories", feedUrl(0, ""), "back-link"));
+    else if (searchQuery) page.append(collectionRequest({ q: searchQuery }, "Demander une collecte"));
   }
 
   if (!searchQuery && (offset || feed.next_offset !== null)) {
@@ -332,14 +340,14 @@ function showEvent(event) {
 showFeedHeader();
 status.textContent = "Chargement de l’actualité…";
 try {
-  let path = `events?limit=${pageSize}&offset=${offset}`;
+  let path;
   if (eventId) {
     path = `events/${encodeURIComponent(eventId)}`;
   } else {
-    if (searchQuery) {
-      status.textContent = "Recherche en cours…";
-      path = `search?${new URLSearchParams({ q: searchQuery })}`;
-    }
+    const query = new URLSearchParams(searchQuery ? { q: searchQuery } : { limit: pageSize, offset });
+    if (section) query.set("category", section);
+    if (searchQuery) status.textContent = "Recherche en cours…";
+    path = `${searchQuery ? "search" : "events"}?${query}`;
   }
   const response = await fetch(`/api/${path}`, { signal: AbortSignal.timeout(12000) });
   if (eventId && response.status === 404) {

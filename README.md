@@ -1,5 +1,21 @@
 # FakeNews
 
+## Filtrer le fil et la recherche
+
+Choisir [Incendies](http://localhost:8080/?category=incendies) ou essayer [Minab dans les conflits](http://localhost:8080/?q=Minab&category=conflits). Changer de rubrique conserve la phrase et revient à la première page. « Toutes les catégories » enlève le filtre.
+
+`GET /events` et `GET /search` acceptent `category` avec les valeurs `conflits`, `catastrophes`, `accidents` ou `incendies`. PostgreSQL filtre avant la pagination et avant la sélection des dix meilleurs résultats. Une catégorie invalide renvoie HTTP 422.
+
+Sur une base existante, exécuter une fois depuis la racine avec Docker Desktop et le fichier `.env` configuré.
+
+```powershell
+docker compose build ingestion airflow
+docker compose run --rm ingestion python import_demo.py --migrate-categories
+docker compose up -d --build --wait frontend
+```
+
+La migration remplit uniquement les catégories manquantes des [dossiers connus](services/ingestion/import_demo.py). Les anciens dossiers inconnus restent visibles dans le fil général sous « Non classé ». Pour tout nouveau dossier, renseigner `category` dans l’objet événement du JSON. Une réimportation conserve la catégorie déjà enregistrée.
+
 ## Actualités récentes et groupes provisoires
 
 Pour les essais locaux, renseigner `NEWSAPI_KEY` dans le fichier ignoré `.env`. Le [forfait Developer](https://newsapi.org/pricing) réserve l’accès au développement, avec un délai de 24 h et 100 requêtes par jour. Le DAG `collect_news` démarre en pause sur une installation neuve. Après validation du forfait, l’activer dans Airflow. Le planificateur passe à 00 h 15, 06 h 15, 12 h 15 et 18 h 15 UTC. La commande manuelle partage le délai minimal de six heures avec le DAG.
@@ -302,7 +318,7 @@ uv pip install -r evaluation/requirements.txt
 docker compose start db search
 .\.venv\Scripts\python.exe evaluation/evaluate.py --without-search-titles
 .\.venv\Scripts\python.exe evaluation/evaluate.py
-.\.venv\Scripts\python.exe evaluation/check_evaluation.py -v
+.\.venv\Scripts\python.exe -X utf8 evaluation/check_evaluation.py -v
 ```
 
 Le premier lancement peut télécharger [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) et son tokenizer. Essai effectué sur CPU avec les fichiers ONNX en cache. PostgreSQL exécute le SQL du service sur une table temporaire. Les deux méthodes utilisent les six événements du même [instantané DVC](evaluation/dvc.lock). Le seuil cosinus E5 de 0,8425 a été réglé sur deux événements fictifs séparés.

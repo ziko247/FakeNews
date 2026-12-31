@@ -13,9 +13,22 @@ TEXT = pa.Column(str, pa.Check.str_matches(r"^\s*\S"))
 DATE = pa.Column(str, pa.Check.str_matches(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))
 COUNTRY = pa.Check.str_matches(r"^[A-Z]{2}$")
 
+# Annotations des anciens lots, dont les fichiers suivis par DVC restent inchangés.
+LEGACY = {
+    "conflits": ("reko-diq-briefing-2026-12-21", "cachemire-2025-05-10", "minab-2026-02-28",
+                 "caracas-2026-01-03", "gaza-2023-10-17", "kakhovka-2023-06-06"),
+    "catastrophes": ("mandalay-2025-03-28", "valence-2024-10-29", "derna-2023-09-11",
+                     "haouz-2023-09-08", "pazarcik-2023-02-06"),
+    "accidents": ("potomac-2025-01-29", "muan-2024-12-29", "titan-2023-06-22",
+                  "adamuz-2026-01-18", "ahmedabad-2025-06-12", "baltimore-pont-2024-03-26"),
+    "incendies": ("palisades-2025-01-07", "crans-2026-01-01", "lahaina-2023-08-08", "notre-dame-2019-04-15"),
+}
+LEGACY_CATEGORY = {key: category for category, keys in LEGACY.items() for key in keys}
+
 SCHEMAS = {
     "events": pa.DataFrameSchema({
         "id": TEXT,
+        "category": pa.Column(str, pa.Check.isin(list(LEGACY))),
         "title": TEXT,
         "search_titles": pa.Column(str),
         "date": DATE,
@@ -58,6 +71,7 @@ def validate_corpus(corpus):
     normalized_events = []
     for event in tables["events"]:
         row = event.copy()
+        row.setdefault("category", LEGACY_CATEGORY.get(row["id"]))
         row.setdefault("search_titles", "")
         location = row.pop("location")
         row["city"] = location["city"]
@@ -91,8 +105,15 @@ def validate_corpus(corpus):
     return language, tables
 
 
+def migrate_categories(connection):
+    with connection.transaction():
+        connection.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        for category, ids in LEGACY.items():
+            connection.execute("UPDATE events SET category=%s WHERE category IS NULL AND id=ANY(%s)",
+                               (category, list(ids)))
+
+
 def write_catalog(connection, language, tables):
-    schema_path = Path(__file__).with_name("schema.sql")
     events = [
         dict(event, annotation_language=language,
              reported_in_common=Jsonb(event["reported_in_common"]),
@@ -101,13 +122,14 @@ def write_catalog(connection, language, tables):
     ]
     # Les contraintes SQL annulent le lot entier si un rattachement est invalide.
     with connection.transaction(), connection.cursor() as cursor:
-        cursor.execute(schema_path.read_text(encoding="utf-8"))
+        migrate_categories(connection)
         cursor.executemany("""
-            INSERT INTO events (id, title, search_titles, event_date, city, country_code, concerned_country_codes,
+            INSERT INTO events (id, category, title, search_titles, event_date, city, country_code, concerned_country_codes,
                                 summary, annotation_language, reported_in_common, disputed_claims)
-            VALUES (%(id)s, %(title)s, %(search_titles)s, %(date)s, %(city)s, %(country_code)s, %(concerned_country_codes)s,
+            VALUES (%(id)s, %(category)s, %(title)s, %(search_titles)s, %(date)s, %(city)s, %(country_code)s, %(concerned_country_codes)s,
                     %(summary)s, %(annotation_language)s, %(reported_in_common)s, %(disputed_claims)s)
-            ON CONFLICT (id) DO UPDATE SET title = excluded.title, event_date = excluded.event_date,
+            ON CONFLICT (id) DO UPDATE SET category = COALESCE(events.category, excluded.category),
+                title = excluded.title, event_date = excluded.event_date,
                 city = excluded.city, country_code = excluded.country_code, search_titles = excluded.search_titles,
                 concerned_country_codes = excluded.concerned_country_codes, summary = excluded.summary,
                 annotation_language = excluded.annotation_language, reported_in_common = excluded.reported_in_common,
@@ -138,9 +160,15 @@ def write_coverages(cursor, tables):
 
 def main():
     parser = argparse.ArgumentParser(description="Importer un corpus annoté dans PostgreSQL.")
-    parser.add_argument("corpus", type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("corpus", type=Path, nargs="?")
+    mode.add_argument("--migrate-categories", action="store_true")
     args = parser.parse_args()
     try:
+        if args.migrate_categories:
+            with psycopg.connect() as connection:
+                migrate_categories(connection)
+            return 0
         language, tables = validate_corpus(json.loads(args.corpus.read_text(encoding="utf-8")))
         with psycopg.connect() as connection:
             write_catalog(connection, language, tables)

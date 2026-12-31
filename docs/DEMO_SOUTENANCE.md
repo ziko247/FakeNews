@@ -16,7 +16,7 @@ Depuis la racine du dépôt dans PowerShell, lancer Docker Desktop puis démarre
 docker compose up -d --build --wait frontend airflow grafana
 docker compose ps
 uvx --python 3.12 dvc==3.66.1 status -c
-.\.venv\Scripts\python.exe evaluation/check_evaluation.py -v
+.\.venv\Scripts\python.exe -X utf8 evaluation/check_evaluation.py -v
 ```
 
 Vérifier les huit services, la synchronisation DVC et les deux tests de relecture MLflow. Dans un **second terminal**, démarrer MLflow et laisser la commande tourner.
@@ -30,6 +30,8 @@ Ouvrir [le fil](http://localhost:8080), [Airflow](http://localhost:8081), [Grafa
 ## 0 à 2 min · Une accusation, deux attributions
 
 Montrer les quatre rubriques. Ouvrir Minab directement et comparer les cinq articles. Iran Press, CBS News et The Times of Israel ont été ajoutés automatiquement après relecture. Sur Reko Diq, la lacune afghane reste visible.
+
+Pour tester la phase A, choisir [Catastrophes](http://localhost:8080/?category=catastrophes) et chercher « Minab ». La liste est vide. Cliquer sur « Conflits et tensions » sans ressaisir la phrase, ouvrir la fiche puis revenir aux résultats. La phrase et la rubrique sont conservées.
 
 1. Ouvrir Reko Diq depuis le fil, puis revenir au fil et saisir **Le Pakistan accuse l’Inde après une attaque contre une mine**. Les deux chemins ouvrent [la même fiche](http://localhost:8080/?event=reko-diq-briefing-2026-12-21).
 2. Montrer les quatre couvertures. Dans les versions contestées, distinguer l’accusation des responsables pakistanais et le démenti du ministère indien. Cliquer sur une référence pour rejoindre la couverture, puis montrer le lien d’origine.
@@ -194,7 +196,7 @@ Résultat vérifié sous Windows avec un fichier récupéré et `True` pour l’
 ```powershell
 .\.venv\Scripts\python.exe evaluation/evaluate.py --without-search-titles
 .\.venv\Scripts\python.exe evaluation/evaluate.py
-.\.venv\Scripts\python.exe evaluation/check_evaluation.py -v
+.\.venv\Scripts\python.exe -X utf8 evaluation/check_evaluation.py -v
 ```
 
 Les deux premières commandes comparent les mêmes requêtes sans variantes puis avec variantes. Prévoir le modèle en cache avant la soutenance. Dans MLflow, comparer les quatre exécutions par `search_titles` et `dvc_md5`. La dernière commande recalcule les scores des deux dernières exécutions et vérifie les deux colonnes de dérive.
@@ -211,7 +213,7 @@ Ouvrir `evaluation/drift.html` ou l’artefact `drift.html` dans MLflow. Dans [d
 
 **Preuve vérifiée.** Sur le [push du commit 63d9623](https://github.com/ziko247/FakeNews/actions/runs/52588782247), le job `test` a réussi. Les jobs `publish` et `verify` ont été ignorés car le déclencheur était un push de branche.
 
-Ouvrir [le test de branche sur GitHub](https://github.com/ziko247/FakeNews/actions/runs/52588782247) et le job `test`. Montrer les cinq constructions et la recherche par le proxy dans [le script de CI](../.github/scripts/test-images.sh). Le commit `63d9623` précède le connecteur RSS. Avec les changements locaux, 17 tests d’ingestion et 8 tests API passent.
+Ouvrir [le test de branche sur GitHub](https://github.com/ziko247/FakeNews/actions/runs/52588782247) et le job `test`. Montrer les cinq constructions et la recherche par le proxy dans [le script de CI](../.github/scripts/test-images.sh). Le commit `63d9623` précède le connecteur RSS. Les essais locaux de la phase A couvrent 23 tests d’ingestion, 10 du catalogue et 1 du moteur de recherche.
 
 Dans [le workflow](../.github/workflows/ingestion.yml), distinguer le test sur branche ou PR des jobs `publish` et `verify` réservés aux tags de version. Montrer [les cinq noms d’images](../compose.images.yaml). Un job ignoré sur une branche ne valide pas la publication. Aucun tag à créer devant le jury. La livraison sur GHCR reste à confirmer.
 
