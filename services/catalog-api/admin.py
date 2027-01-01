@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, SecretStr
+from comparisons import Revision, save_comparison
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
 COOKIE = "fn_editor"
@@ -287,6 +288,12 @@ def decide(db, key, decision):
         """, ([s["url"] for s in draft["sources"]],))
     log(db, key, action, decision.reason)
     return {"status": status}
+
+
+@router.post("/comparisons/{event_id}", dependencies=[Depends(require_editor)])
+def publish_comparison(event_id: str, body: Revision):
+    with psycopg.connect() as db:
+        return save_comparison(db, event_id, body)
 
 
 @router.post("/reviews/{key}", dependencies=[Depends(require_editor)])

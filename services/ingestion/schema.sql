@@ -115,3 +115,12 @@ CREATE TABLE IF NOT EXISTS review_log (
     action text NOT NULL,
     reason text NOT NULL DEFAULT ''
 );
+
+CREATE TABLE IF NOT EXISTS event_comparisons (
+    event_id text NOT NULL REFERENCES events(id),
+    revision integer NOT NULL,
+    validated_by text NOT NULL,
+    validated_at timestamptz NOT NULL DEFAULT now(),
+    declarations jsonb NOT NULL,
+    PRIMARY KEY (event_id, revision)
+);

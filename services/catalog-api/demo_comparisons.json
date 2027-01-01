@@ -1,0 +1,146 @@
+{
+  "reko-diq-briefing-2026-12-21": [
+    {
+      "country": "PK",
+      "author": "Autorités pakistanaises",
+      "source_article_id": "dawn-2052793",
+      "ratings": {
+        "dawn-2052793": {
+          "stance": "report",
+          "reason": "Le journal expose les éléments avancés par les autorités pakistanaises sans donner son propre avis."
+        },
+        "the-statesman-1503677182": {
+          "stance": "unknown",
+          "reason": "L’angle retenu décrit le démenti indien. Relayer ce démenti ne suffit pas à attribuer une contestation au journal."
+        },
+        "abc-news-107527212": {
+          "stance": "report",
+          "reason": "Associated Press rapporte l’accusation et le démenti sans trancher.",
+          "kind": "wire"
+        },
+        "amu-259294": {
+          "stance": "unknown",
+          "reason": "L’article traite de la frappe au Nimroz. Cette lecture ne permet pas de conclure sur la déclaration retenue."
+        }
+      }
+    },
+    {
+      "country": "IN",
+      "author": "Ministère indien des Affaires étrangères",
+      "source_article_id": "the-statesman-1503677182",
+      "ratings": {
+        "the-statesman-1503677182": {
+          "stance": "report",
+          "reason": "Le journal relaie le démenti et les critiques du ministère indien sans prendre position."
+        },
+        "dawn-2052793": {
+          "stance": "unknown",
+          "reason": "Le compte rendu porte sur la conférence pakistanaise. Il ne permet pas de situer Dawn face au démenti indien."
+        },
+        "abc-news-107527212": {
+          "stance": "report",
+          "reason": "Associated Press rapporte l’accusation et le démenti sans trancher.",
+          "kind": "wire"
+        },
+        "amu-259294": {
+          "stance": "unknown",
+          "reason": "L’article traite de la frappe au Nimroz. Cette lecture ne permet pas de conclure sur la déclaration retenue."
+        }
+      }
+    }
+  ],
+  "minab-2026-02-28": [
+    {
+      "country": "US",
+      "author": "Donald Trump",
+      "source_article_id": "minab-al-jazeera",
+      "ratings": {
+        "minab-al-jazeera": {
+          "stance": "report",
+          "reason": "L’extrait attribue l’accusation au président et mentionne les investigations sans conclure sur l’origine du tir."
+        },
+        "minab-the-guardian": {
+          "stance": "oppose",
+          "reason": "L’analyse de Tess McClure relève des indices en faveur d’un tir américain, à rebours de l’accusation visant l’Iran. La provenance des fragments reste incertaine."
+        },
+        "iran-press-320127": {
+          "stance": "unknown",
+          "reason": "L’extrait rapporte une procédure judiciaire. Il ne permet pas d’attribuer une conclusion à la rédaction."
+        },
+        "minab-cbs-afp": {
+          "stance": "unknown",
+          "reason": "La localisation de la vidéo ne détermine pas qui a tiré. Le crédit associe CBS et l’AFP."
+        },
+        "minab-toi-reuters": {
+          "stance": "unknown",
+          "reason": "La dépêche décrit des enquêtes encore en cours. L’extrait ne permet pas de conclure sur l’accusation.",
+          "kind": "wire"
+        }
+      }
+    }
+  ],
+  "kakhovka-2023-06-06": [
+    {
+      "country": "RU",
+      "author": "Vassili Nebenzia, représentant russe à l’ONU",
+      "source_article_id": "kakhovka-the-guardian",
+      "ratings": {
+        "kakhovka-the-guardian": {
+          "stance": "report",
+          "reason": "Le compte rendu présente les accusations des deux diplomates sans les départager."
+        },
+        "kakhovka-kyiv-independent": {
+          "stance": "unknown",
+          "reason": "L’extrait relaie une réponse ukrainienne d’après Ukrinform. Il ne précise pas le point de vue de la rédaction sur cette déclaration."
+        }
+      }
+    },
+    {
+      "country": "UA",
+      "author": "Serguiï Kyslytsya, représentant ukrainien à l’ONU",
+      "source_article_id": "kakhovka-the-guardian",
+      "ratings": {
+        "kakhovka-the-guardian": {
+          "stance": "report",
+          "reason": "Le compte rendu présente les accusations des deux diplomates sans les départager."
+        },
+        "kakhovka-kyiv-independent": {
+          "stance": "unknown",
+          "reason": "L’extrait relaie une réponse ukrainienne d’après Ukrinform. Il ne précise pas le point de vue de la rédaction sur cette déclaration."
+        }
+      }
+    }
+  ],
+  "gaza-2023-10-17": [
+    {
+      "country": "PS",
+      "author": "Ministère de la santé de Gaza",
+      "source_article_id": "gaza-the-guardian",
+      "ratings": {
+        "gaza-the-guardian": {
+          "stance": "report",
+          "reason": "Le journal attribue les versions contradictoires à leurs auteurs et décrit les conséquences diplomatiques."
+        },
+        "gaza-al-jazeera": {
+          "stance": "unknown",
+          "reason": "L’extrait analyse des changements de formulation en ligne. Il ne permet pas de conclure sur la responsabilité de l’explosion."
+        }
+      }
+    },
+    {
+      "country": "IL",
+      "author": "Armée israélienne",
+      "source_article_id": "gaza-the-guardian",
+      "ratings": {
+        "gaza-the-guardian": {
+          "stance": "report",
+          "reason": "Le journal attribue les versions contradictoires à leurs auteurs et décrit les conséquences diplomatiques."
+        },
+        "gaza-al-jazeera": {
+          "stance": "unknown",
+          "reason": "L’extrait analyse des changements de formulation en ligne. Il ne permet pas de conclure sur la responsabilité de l’explosion."
+        }
+      }
+    }
+  ]
+}

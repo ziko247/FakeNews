@@ -1,6 +1,6 @@
 # FakeNews — Plan de conception pour les quatre consignes du professeur
 
-Le 31 décembre 2026, les phases A et B sont vérifiées localement. Les phases C et D restent à réaliser. Ce plan précise notamment la publication prévue à l’étape 18. L’étape 15 reste reportée.
+Au 1er janvier 2027, les phases A, B et C sont vérifiées localement. La phase D reste à réaliser. Ce plan précise notamment la publication prévue à l’étape 18. L’étape 15 reste reportée.
 
 ## 1. Comparer les médias à une déclaration officielle
 
@@ -39,7 +39,7 @@ Choisir des barres horizontales avec une échelle commune. Le lecteur compare le
 - Un titre ambigu ou un extrait insuffisant reste indéterminé. Ne jamais déduire la position du pays du média. Une tribune signée exprime l’avis de son auteur. L’indiquer sans l’attribuer à la rédaction.
 - Signaler les reprises d’agence. Le graphique dénombre les médias représentés dans la sélection. Il ne mesure ni les confirmations indépendantes ni l’opinion publique. Si aucun média n’est analysé, afficher un état vide.
 
-**Contrôle prévu.** Changer de déclaration doit actualiser le décompte et les cartes. Tester un média avec deux articles, une dépêche reprise, une citation sans avis, une tribune et une fiche sans communiqué.
+**Contrôle réalisé.** Sur Reko Diq, deux médias rapportent chaque déclaration sans avis et deux restent indéterminés. Changer de référence change les cartes associées à chaque barre. Les tests couvrent les articles divergents d’un même média, la reprise d’agence et la fiche sans déclaration. La publication d’une tribune fictive puis le retrait de la comparaison ont été vérifiés sur base isolée. Les sept références de démonstration sont des paraphrases rapportées par des médias.
 
 ## 2. Diversifier les publications
 

@@ -15,9 +15,19 @@ docker compose up -d --wait frontend airflow
 Une fois le compte créé, relancer uniquement la dernière commande. Les imports de démonstration et les publications en ligne de commande sont alors bloqués. L’import de candidats reste disponible. La création du compte reprend les groupes présents et chaque nouvelle collecte alimente la boîte privée. Cliquer sur **Actualiser** pour voir les arrivées.
 
 1. Choisir un dossier. Vérifier le titre, la catégorie, la date du fait, le lieu et le résumé. Saisir les pays en deux lettres, par exemple FR.
-2. Ouvrir les liens, contrôler les crédits et rédiger un angle par source retenue. Les déclarations exigent un auteur. Les positions restent des notes privées en attendant la phase C.
+2. Ouvrir les liens, contrôler les crédits et rédiger un angle par source retenue. Les déclarations exigent un auteur. Les notes privées du brouillon ne sont jamais reprises automatiquement dans le graphique.
 3. Enregistrer un brouillon ou ouvrir **Séparer ou fusionner des dossiers**. Séparer déplace les sources décochées. Fusionner reprend les sources du second dossier en conservant le texte du premier.
 4. Vérifier **Aperçu**, puis **Publier** ou **Refuser** avec un motif. Dans **Publiés**, **Retirer du site** masque la fiche du fil, de la recherche et du lien public. Retirer une source complémentaire préserve la fiche d’origine.
+
+## Comparer les médias à une déclaration
+
+Sur [Reko Diq](http://localhost:8080/?event=reko-diq-briefing-2026-12-21), choisir le Pakistan puis **Rapportent sans avis**. Dawn et ABC News apparaissent. Choisir l’Inde puis la même barre pour retrouver The Statesman et ABC News. **Tout afficher** rétablit les quatre articles. Le lien sous la paraphrase mène au média qui rapporte la déclaration. La date affichée est celle de sa publication.
+
+Dans [la rédaction](http://localhost:8080/admin), choisir **Déclarations et positions** dans la liste des états. Ouvrir une fiche publiée, ajouter une déclaration et renseigner son auteur, le pays et la provenance. Choisir un article de la fiche ou fournir le lien et la date du document officiel. Justifier chaque classement puis cliquer sur **Valider et publier la comparaison**. La validation remplace la comparaison publique et conserve la version précédente dans PostgreSQL.
+
+Le [catalogue](services/catalog-api/comparisons.py) compte une fois chaque média analysé. Des classements divergents donnent une position indéterminée. Un article non analysé reste consultable hors filtre. Une tribune engage son auteur. Le pays du média ne détermine jamais sa position.
+
+Les [annotations de démonstration](services/catalog-api/demo_comparisons.json) couvrent sept déclarations rapportées sur Reko Diq, Minab, Kakhovka et Gaza. Elles reposent sur les résumés du corpus et restent signalées comme telles jusqu’à validation. Les autres fiches conservent leurs articles sans graphique. Sur une base existante, appliquer la migration ci-dessous avant de redémarrer le catalogue.
 
 ## Filtrer le fil et la recherche
 
@@ -33,7 +43,7 @@ docker compose run --rm ingestion python import_demo.py --migrate-categories
 docker compose up -d --build --wait frontend
 ```
 
-La migration remplit uniquement les catégories manquantes des [dossiers connus](services/ingestion/import_demo.py). Les anciens dossiers inconnus restent visibles dans le fil général sous « Non classé ». Pour tout nouveau dossier, renseigner `category` dans l’objet événement du JSON. Une réimportation conserve la catégorie déjà enregistrée.
+Cette séquence testée localement crée notamment la table `event_comparisons` et remplit les catégories manquantes des [dossiers connus](services/ingestion/import_demo.py). Les anciens dossiers inconnus restent visibles dans le fil général sous « Non classé ». Pour tout nouveau dossier, renseigner `category` dans l’objet événement du JSON. Une réimportation conserve la catégorie déjà enregistrée.
 
 ## Actualités récentes et groupes provisoires
 

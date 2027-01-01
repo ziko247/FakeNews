@@ -12,6 +12,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 from admin import router
+from comparisons import Comparison, read_comparison
 
 
 Category = Literal["conflits", "catastrophes", "accidents", "incendies"]
@@ -92,6 +93,7 @@ class EventDetail(EventSummary):
     reported_in_common: list[SourcedSummary]
     disputed_claims: list[DisputedClaim]
     coverages: list[Coverage]
+    comparison: Comparison
 
 
 app = FastAPI(title="FakeNews · Catalogue")
@@ -223,6 +225,8 @@ def get_event(event_id: str):
             WHERE c.event_id = %s
             ORDER BY a.publication_date, a.id
         """, (event_id,)).fetchall()
+
+        event["comparison"] = read_comparison(connection, event, coverages)
 
     covered_countries = {coverage["media"]["country_code"] for coverage in coverages}
     return dict(event, coverages=coverages, missing_coverage_country_codes=[

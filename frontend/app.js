@@ -311,6 +311,112 @@ function showComparison(event) {
   return comparison;
 }
 
+const stanceLabels = {
+  support: "Soutiennent", oppose: "Contestent", report: "Rapportent sans avis", unknown: "Position indéterminée",
+};
+
+function showPositions(event, cards, countLabel, comparison) {
+  const {declarations, validated_by, validated_at} = event.comparison;
+  if (!declarations.length) return element("p", "Position officielle non documentée", "notice");
+  const panel = element("section", undefined, "positions");
+  const left = element("div", undefined, "declaration");
+  const label = element("label", "Déclaration étudiée");
+  const select = element("select");
+  for (const [index, ref] of declarations.entries()) {
+    const option = element("option", countryName(ref.country) + " · " + (index + 1) + " sur " + declarations.length);
+    option.value = index;
+    select.append(option);
+  }
+  label.append(select);
+  const detail = element("div");
+  left.append(label, detail);
+  const chart = element("div", undefined, "chart");
+  panel.append(left, chart);
+  const reset = element("button", "Tout afficher", "reset");
+  const live = element("p", undefined, "meta");
+  live.setAttribute("role", "status");
+  const articles = new Map(event.coverages.map(c => [c.article_id, c]));
+  const buttons = new Map();
+  let ref;
+
+  function filter(stance) {
+    let count = 0;
+    for (const card of cards.children) {
+      const article = articles.get(card.id.slice("article-".length));
+      card.hidden = Boolean(stance && (!ref.ratings[article.article_id] || ref.media_positions[article.media.id] !== stance));
+      if (!card.hidden) count++;
+    }
+    countLabel.textContent = count + (count === 1 ? " article" : " articles");
+    live.textContent = (stance ? stanceLabels[stance] + " · " : "") + countLabel.textContent +
+      (count === 1 ? " affiché" : " affichés");
+    for (const [key, button] of buttons) button.setAttribute("aria-pressed", String(key === stance));
+  }
+
+  function change() {
+    ref = declarations[select.selectedIndex];
+    const source = articles.get(ref.source_article_id);
+    const origin = source ? "Rapportée par " + source.media.name : "Document officiel";
+    const date = dates.format(new Date(source?.publication_date || ref.official_date));
+    detail.replaceChildren(element("h2", ref.author),
+      element("p", ref.form === "citation" ? "« " + ref.summary + " »" : ref.summary),
+      element("small", countryName(ref.country) + " · " + (ref.form === "citation" ? "Citation" : "Paraphrase")),
+      link(origin + " · " + date, source?.url || ref.official_url));
+    chart.replaceChildren();
+    buttons.clear();
+    const total = Object.keys(ref.media_positions).length;
+    if (total) {
+      chart.append(element("h2", total + (total === 1 ? " média analysé" : " médias analysés")),
+        element("p", "Sélectionnez une barre pour filtrer les articles."));
+      for (const [key, title] of Object.entries(stanceLabels)) {
+        const count = ref.counts[key];
+        const button = element("button", undefined, "bar-row " + key);
+        const track = element("span", undefined, "track");
+        const fill = element("span");
+        fill.style.width = (100 * count / total) + "%";
+        track.append(fill);
+        button.append(element("span", title), track, element("strong", count));
+        button.disabled = !count;
+        button.setAttribute("aria-controls", cards.id);
+        button.onclick = () => filter(button.getAttribute("aria-pressed") === "true" ? null : key);
+        buttons.set(key, button);
+        chart.append(button);
+      }
+      const actions = element("div", undefined, "chart-actions");
+      actions.append(live, reset);
+      chart.append(actions, element("p", "Chaque média analysé compte une fois. Les reprises d’agence ne constituent pas des confirmations indépendantes."));
+      if (Object.values(ref.ratings).some(r => r.kind === "opinion"))
+        chart.append(element("p", "Pour une tribune, la position indiquée engage uniquement son auteur."));
+    } else chart.append(element("h2", "Aucun média analysé pour cette déclaration"));
+    chart.append(element("p", validated_by ? "Validation · " + validated_by + " · " +
+      dates.format(new Date(validated_at)) : "Démonstration · Analyse des résumés du corpus", "credit"));
+
+    for (const [index, item] of event.coverages.entries()) {
+      const card = cards.children[index];
+      card.querySelector(".reading")?.remove();
+      const rating = ref.ratings[item.article_id];
+      const reading = element("div", undefined, "reading");
+      if (rating) {
+        const title = {support:"Soutient", oppose:"Conteste", report:"Rapporte sans avis", unknown:"Position indéterminée"};
+        const byline = rating.kind === "opinion" ? "Tribune de " + item.reporting_credit + " · Avis de l’auteur uniquement" :
+          rating.kind === "wire" ? "Reprise de dépêche · " + item.reporting_credit : "";
+        if (byline) reading.append(element("small", byline));
+        reading.append(element("strong", title[rating.stance]), element("p", rating.reason));
+        if (ref.media_positions[item.media.id] !== rating.stance)
+          reading.append(element("p", "Les articles de ce média divergent. Le graphique le classe en position indéterminée."));
+      } else reading.append(element("strong", "Article non analysé pour cette déclaration"));
+      card.querySelector(".evidence").before(reading);
+    }
+    filter(null);
+  }
+  reset.onclick = () => filter(null);
+  comparison.addEventListener("click", e => {
+    if (e.target.closest(".references a")) filter(null);
+  });
+  select.onchange = change;
+  change();
+  return panel;
+}
+
 function showEvent(event) {
   document.title = `${event.title} · FakeNews`;
   const header = element("header", undefined, "event-heading");
@@ -328,13 +434,15 @@ function showEvent(event) {
     coverage.append(element("p", `Couverture locale manquante pour ces pays : ${countries}. Toute nouvelle source doit être validée avant publication.`, "notice"));
   }
   const cards = element("div", undefined, "coverage-grid");
+  cards.id = "articles";
   for (const item of event.coverages) {
     const card = showCoverage(item);
     card.id = `article-${item.article_id}`;
     cards.append(card);
   }
   coverage.append(count ? cards : element("p", "Aucune couverture disponible pour cet événement."));
-  page.append(header, coverage, showComparison(event));
+  const comparison = showComparison(event);
+  page.append(header, showPositions(event, cards, title.lastChild, comparison), coverage, comparison);
 }
 
 showFeedHeader();

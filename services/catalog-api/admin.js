@@ -42,7 +42,7 @@ function button(parent, title, run, css="secondary") {
 let rows = [], current, dirty = false;
 const filter = el("filter");
 let lastFilter = filter?.value;
-const editable = row => ["pending","draft"].includes(row.status);
+const editable = row => ["pending","draft","comparisons"].includes(row.status);
 const discard = () => !dirty || confirm("Abandonner les modifications non enregistrées ?");
 
 function field(parent, obj, key, label, type="text") {
@@ -63,6 +63,7 @@ function field(parent, obj, key, label, type="text") {
     if (key === "country" || key === "countries") value = value.toUpperCase().trim();
     obj[key] = type === "checkbox" ? input.checked : type === "date" ? value || null : value;
   };
+  return input;
 }
 
 function source(parent, s, draft) {
@@ -178,9 +179,140 @@ function list(id) {
   render(filtered.find(r=>r.id===id) || filtered[0]);
 }
 
+async function published(path) {
+  const response = await fetch("/api/events" + path, {cache:"no-store"});
+  if (!response.ok) throw Error("Fiche indisponible. Actualisez la liste.");
+  return response.json();
+}
+
+async function listComparisons(id) {
+  const queue = el("queue");
+  queue.replaceChildren();
+  render(null);
+  let offset = 0;
+  do {
+    const page = await published("?limit=100&offset=" + offset);
+    if (filter.value !== "comparisons") return;
+    for (const event of page.events) {
+      const b = add(queue, "button", event.title);
+      b.dataset.id = event.id;
+      add(b, "small", event.date + " / " + event.media_names.join(", "));
+      b.onclick = async () => {
+        if (!discard()) return;
+        message("");
+        try {
+          await openComparison(event.id);
+          if (innerWidth <= 800) el("editor").scrollIntoView();
+        } catch (error) {message(error.message);}
+      };
+    }
+    offset = page.next_offset;
+  } while (offset !== null);
+  el("count").textContent = queue.children.length + " fiches publiques";
+  if (queue.firstChild) await openComparison(id || queue.firstChild.dataset.id);
+}
+
+async function openComparison(id) {
+  const editor = el("editor");
+  current = {id, status:"comparisons"};
+  const selected = current;
+  dirty = false;
+  editor.replaceChildren();
+  add(editor, "p", "Chargement…");
+  const event = await published("/" + encodeURIComponent(id));
+  if (current !== selected) return;
+  for (const b of el("queue").children) {
+    if (b.dataset.id === id) b.setAttribute("aria-current","true");
+    else b.removeAttribute("aria-current");
+  }
+  const {revision, declarations, validated_at} = event.comparison;
+  const sources = {"":"Document officiel"};
+  for (const c of event.coverages) sources[c.article_id] = c.media.name + " · " + c.title;
+  editor.replaceChildren();
+  add(editor, "h2", event.title);
+  add(editor, "a", "Ouvrir la fiche publique", "back-link").href = "/?event=" + encodeURIComponent(id);
+  if (revision) add(editor,"small","Rédaction locale · Version " + revision + " du " + stamp(validated_at));
+  else if (declarations.length) add(editor,"p","Exemple de démonstration. Vérifiez les références avant validation.","notice");
+  add(editor,"p","Une citation ne vaut pas approbation. Laissez les articles non lus hors du graphique. Justifiez chaque classement.");
+  const refs = add(editor,"div");
+
+  function draw() {
+    refs.replaceChildren();
+    for (const [index, ref] of declarations.entries()) {
+      const block = add(refs,"section");
+      add(block,"h2","Déclaration " + (index + 1));
+      const meta = add(block,"div","","fields");
+      field(meta,ref,"country","Pays de l’autorité (deux lettres)");
+      field(meta,ref,"author","Personne ou organisme");
+      field(meta,ref,"form","Nature du texte",{paraphrase:"Paraphrase",citation:"Citation"});
+      field(block,ref,"summary","Déclaration","textarea");
+      const source = field(block,ref,"source_article_id","Source de la déclaration",sources);
+      const official = add(block,"div");
+      field(official,ref,"official_url","Lien du document officiel","url");
+      field(official,ref,"official_date","Date du document","date");
+      source.onchange = () => { official.hidden = Boolean(ref.source_article_id); };
+      source.onchange();
+      const grid = add(block,"div","","sources");
+      for (const c of event.coverages) {
+        const card = add(grid,"div","","source");
+        add(card,"h3",c.media.name);
+        const link = add(card,"a",c.title);
+        if (/^https?:\/\//i.test(c.url)) link.href = c.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        add(card,"small",({title:"Titre seul",excerpt:"Extrait",article_body:"Texte de l’article"})[c.annotation_basis] +
+          " · " + (c.reporting_credit || "Crédit inconnu"));
+        add(card,"p",c.angle);
+        const rating = ref.ratings[c.article_id] ??= {stance:"",kind:"article",reason:""};
+        const stance = field(card,rating,"stance","Lecture de cette déclaration",{
+          "":"Non analysé",unknown:"Indéterminée",report:"Rapporte sans avis",support:"Soutient",oppose:"Conteste"});
+        const details = add(card,"div");
+        field(details,rating,"kind","Attribution",{article:"Article",wire:"Reprise d’agence",opinion:"Tribune signée"});
+        field(details,rating,"reason","Justification publique","textarea");
+        stance.onchange = () => { details.hidden = !rating.stance; };
+        stance.onchange();
+      }
+      button(block,"Supprimer cette déclaration",()=>{
+        if (!confirm("Retirer cette déclaration et ses annotations à la prochaine validation ?")) return;
+        declarations.splice(index,1);
+        dirty = true;
+        draw();
+      },"danger");
+    }
+  }
+  draw();
+  const bar = add(editor,"div","","actions bar");
+  button(bar,"Ajouter une déclaration",()=>{
+    declarations.push({form:"paraphrase",source_article_id:"",ratings:{}});
+    dirty = true;
+    draw();
+    refs.lastChild.querySelector("input").focus();
+  });
+  button(bar,"Valider et publier la comparaison",async()=>{
+    const data = declarations.map(ref=>{
+      const {country,author,summary,form,source_article_id} = ref;
+      if (!country || !author?.trim() || !summary?.trim() ||
+          (!source_article_id && (!ref.official_date || !ref.official_url)))
+        throw Error("Complétez le pays, l’auteur, la déclaration et sa source datée.");
+      const ratings = Object.fromEntries(Object.entries(ref.ratings).filter(([,r])=>r.stance));
+      if (Object.values(ratings).some(r=>!r.reason.trim())) throw Error("Justifiez chaque classement.");
+      return {country,author,summary,form,source_article_id,ratings,
+        official_url:source_article_id ? null : ref.official_url,
+        official_date:source_article_id ? null : ref.official_date};
+    });
+    if (!confirm("Publier ces changements sur la fiche publique ?")) return;
+    await api("comparisons/" + encodeURIComponent(id),{revision,declarations:data});
+    if (selected === current) {
+      await openComparison(id);
+      message("Comparaison mise à jour.");
+    }
+  },"spacer");
+}
+
 async function refresh(id) {
+  if (filter.value==="comparisons") return listComparisons(id);
   rows=await api("reviews");
-  list(id);
+  if (filter.value!=="comparisons") list(id);
 }
 
 if (el("login")) {
@@ -193,7 +325,7 @@ if (el("login")) {
   filter.onchange=()=>{
     if (!discard()) {filter.value=lastFilter;return;}
     lastFilter=filter.value;
-    message("");list();
+    message("");refresh().catch(e=>message(e.message));
   };
   el("logout").onclick=async()=>{if(discard()){await api("logout",{}); location.reload();}};
   el("refresh").onclick=()=>{if(discard())refresh(current?.id).catch(e=>message(e.message));};

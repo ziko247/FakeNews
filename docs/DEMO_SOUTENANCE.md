@@ -34,8 +34,11 @@ Montrer les quatre rubriques. Ouvrir Minab directement et comparer les cinq arti
 Pour tester la phase A, choisir [Catastrophes](http://localhost:8080/?category=catastrophes) et chercher « Minab ». La liste est vide. Cliquer sur « Conflits et tensions » sans ressaisir la phrase, ouvrir la fiche puis revenir aux résultats. La phrase et la rubrique sont conservées.
 
 1. Ouvrir Reko Diq depuis le fil, puis revenir au fil et saisir **Le Pakistan accuse l’Inde après une attaque contre une mine**. Les deux chemins ouvrent [la même fiche](http://localhost:8080/?event=reko-diq-briefing-2026-12-21).
-2. Montrer les quatre couvertures. Dans les versions contestées, distinguer l’accusation des responsables pakistanais et le démenti du ministère indien. Cliquer sur une référence pour rejoindre la couverture, puis montrer le lien d’origine.
-3. « Amu TV aborde le point de vue de Kaboul mais sa rédaction est basée aux États-Unis. Il manque donc toujours un média établi en Afghanistan. » Montrer aussi le crédit Associated Press sur ABC News. Une reprise ne constitue pas une confirmation supplémentaire.
+2. Choisir **Pakistan**, puis **Rapportent sans avis**. Montrer Dawn et ABC News. Passer à **Inde**, puis choisir la même barre. The Statesman remplace Dawn. Un média peut citer les deux déclarations sans en soutenir aucune. Les deux références sont des paraphrases rapportées par la presse.
+3. Cliquer sur **Tout afficher**. Montrer le crédit Associated Press sur ABC News et le lien vers l’original. Une reprise ne constitue pas une confirmation supplémentaire. Amu TV est basé aux États-Unis. Il manque toujours un média établi en Afghanistan.
+4. Sur [Minab](http://localhost:8080/?event=minab-2026-02-28), cliquer sur **Contestent**. Lire la justification sous The Guardian. Les indices relevés dans son analyse vont à l’encontre de la déclaration affichée. Le graphique décrit la lecture de cet extrait, sans établir l’origine du tir.
+
+Si le jury demande comment le graphique est alimenté, ouvrir **Déclarations et positions** dans la rédaction. Montrer la provenance et les justifications sans les republier. Les [exemples](../services/catalog-api/demo_comparisons.json) sont identifiés comme démonstration. Après validation, [le catalogue](../services/catalog-api/comparisons.py) lit la dernière version dans `event_comparisons` et regroupe les articles par média. [La fiche](../frontend/app.js) filtre les cartes avec `showPositions`.
 
 ## 2 à 4 min · Un fait divers et une collecte
 

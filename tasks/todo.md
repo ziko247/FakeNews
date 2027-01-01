@@ -4,7 +4,8 @@
 
 - [x] **Phase A, 31 décembre 2026.** Migrer les catégories et filtrer le fil et la recherche côté serveur. Les 20 événements et 45 couvertures sont conservés. L’unique incendie en position 101 remonte dans le fil et la recherche filtrés. Parcours Edge vérifié à 320, 375 et 1 280 px, y compris une recherche vide, le retour depuis Minab et un ancien lien de rubrique. Les 39 tests locaux passent.
 - [x] **Phase B, 31 décembre 2026.** [Rédaction privée](http://localhost:8080/admin) avec 24 dossiers en attente, 20 fiches publiques et 45 couvertures au contrôle. Vérification Edge sur base isolée avec Notre-Dame, du brouillon au retrait. 47 tests locaux passent. Le traitement des demandes fonctionne. Le dernier essai NewsAPI a échoué sur la résolution DNS, rétablie depuis sans nouvel appel.
-- [ ] **Phase C.** Comparer les médias à une déclaration officielle et filtrer les sources depuis le graphique.
+- [x] **Phase C, 1er janvier 2027.** Comparer sept déclarations rapportées sur quatre fiches de démonstration. Filtres de Reko Diq vérifiés dans Edge au clavier et à 320, 375 et 1 320 px. Contrôle de Minab, Gaza, Kakhovka et d’Al Haouz sans référence. Sur base temporaire, publication puis retrait d’une comparaison fictive, tribune signée et déclaration sans analyse. 21 tests du catalogue, 25 d’ingestion et 1 de recherche passent. Les 20 fiches et 45 couvertures du catalogue local sont conservées.
+- [ ] **Phase D.** Diversifier les types de médias et les genres de publication, puis vérifier le parcours de la collecte à la fiche publique.
 
 ## Collecte et regroupement
 
