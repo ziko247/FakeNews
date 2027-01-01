@@ -1,5 +1,24 @@
 # FakeNews
 
+## Administration locale
+
+Ouvrir [la rédaction](http://localhost:8080/admin). Sur ce poste, le mot de passe généré est dans `.env.admin` à la racine, hors Git. Le compte unique utilise une empreinte scrypt en base. La session expire après deux heures. Une nouvelle connexion remplace la précédente. Cette configuration HTTP est réservée à la machine locale.
+
+Sur une nouvelle installation, [importer le corpus de démonstration](#import-local-du-corpus) **avant** de créer le compte. Les commandes suivantes construisent les services puis initialisent le compte une seule fois. Ranger le mot de passe affiché dans un gestionnaire de mots de passe. Pour le renouveler, utiliser `python admin.py --reset` dans le conteneur du catalogue.
+
+```powershell
+docker compose build ingestion airflow search catalog-api frontend
+docker compose run --rm catalog-api python admin.py
+docker compose up -d --wait frontend airflow
+```
+
+Une fois le compte créé, relancer uniquement la dernière commande. Les imports de démonstration et les publications en ligne de commande sont alors bloqués. L’import de candidats reste disponible. La création du compte reprend les groupes présents et chaque nouvelle collecte alimente la boîte privée. Cliquer sur **Actualiser** pour voir les arrivées.
+
+1. Choisir un dossier. Vérifier le titre, la catégorie, la date du fait, le lieu et le résumé. Saisir les pays en deux lettres, par exemple FR.
+2. Ouvrir les liens, contrôler les crédits et rédiger un angle par source retenue. Les déclarations exigent un auteur. Les positions restent des notes privées en attendant la phase C.
+3. Enregistrer un brouillon ou ouvrir **Séparer ou fusionner des dossiers**. Séparer déplace les sources décochées. Fusionner reprend les sources du second dossier en conservant le texte du premier.
+4. Vérifier **Aperçu**, puis **Publier** ou **Refuser** avec un motif. Dans **Publiés**, **Retirer du site** masque la fiche du fil, de la recherche et du lien public. Retirer une source complémentaire préserve la fiche d’origine.
+
 ## Filtrer le fil et la recherche
 
 Choisir [Incendies](http://localhost:8080/?category=incendies) ou essayer [Minab dans les conflits](http://localhost:8080/?q=Minab&category=conflits). Changer de rubrique conserve la phrase et revient à la première page. « Toutes les catégories » enlève le filtre.
@@ -222,6 +241,8 @@ La seconde commande importe le [lot de suivi vérifié](data/demo/coverage_follo
 
 ## Publier une couverture relue
 
+Cette procédure en terminal concerne la préparation des données de démonstration avant activation du compte. Ensuite, passer par [la rédaction](http://localhost:8080/admin).
+
 Après l’import du corpus pilote et du lot de suivi, appliquer la [fiche de revue Amu TV](data/demo/approved_amu_coverage.json).
 
 ```powershell
@@ -250,30 +271,23 @@ Pour un passage manuel, lancer `docker compose run --rm ingestion python feeds.p
 
 ## Demander une collecte ciblée
 
-Après la création de `.env`, lancer ces commandes depuis la racine. La première initialise aussi la file PostgreSQL sur une installation existante. Les trois DAG partagent le même conteneur Airflow.
+Après initialisation du catalogue, lancer les services depuis la racine. Les DAG partagent le même conteneur Airflow.
 
 ```powershell
-docker compose run --rm --build ingestion
 docker compose up -d --build --wait frontend airflow
 ```
 
-1. Chercher [incendie Paris](http://localhost:8080/?q=incendie+Paris) avant la première publication, puis cliquer sur **Demander une collecte**. Sur une fiche incomplète, le lecteur peut aussi demander un média du pays manquant.
+1. Chercher [incendie Paris](http://localhost:8080/?q=incendie+Paris) avant la première publication, puis cliquer sur **Demander une collecte**.
 2. Le DAG `collect_requests` traite jusqu’à dix demandes par minute. Il consulte les [dossiers enregistrés](data/demo/targeted/), puis, pour une phrase sans réponse, jusqu’à dix titres RSS correspondants observés dans les sept derniers jours. Le lecteur ne déclenche aucun appel externe. Les demandes identiques partagent un suivi. Une demande vide peut être rejouée après une nouvelle collecte.
 
-Sur [Minab](http://localhost:8080/?event=minab-2026-02-28), les cinq articles sont visibles dès l’ouverture. L’import et le DAG `collect_requests` ajoutent les [sources locales relues](data/demo/targeted/local_sources.json) marquées `same_episode` avec un angle. Les titres RSS bruts restent à vérifier.
-3. Attendre la revue et examiner les deux articles du [dossier Notre-Dame](data/demo/targeted/notre_dame.json). Après relecture, publier séparément la fiche.
-
-```powershell
-docker compose run --rm ingestion python targeted.py --publish /data/targeted/notre_dame.json
-```
-
+3. Dans [la rédaction](http://localhost:8080/admin), actualiser la file, examiner les deux articles du [dossier Notre-Dame](data/demo/targeted/notre_dame.json) et publier après relecture.
 4. Cliquer sur **Vérifier l’état**, puis **Relancer la recherche**. Une fois la fiche publiée, le fil et la recherche y mènent directement.
 
 **Essai initial sur les JO, désormais réservés à l’évaluation.** Six demandes concurrentes ont partagé un identifiant. Les deux articles sont restés invisibles avant publication. La demande pour l’Afghanistan sur Reko Diq n’a trouvé aucun média et la lacune est restée visible. Les demandes normalisées et leurs états sont conservés dans `collection_requests`. La durée de conservation reste à définir avant une ouverture au public.
 
 Pour le fait divers, répéter le parcours avec **pont Baltimore** et le fichier `/data/targeted/baltimore_bridge.json`. La [fiche publiée](http://localhost:8080/?event=baltimore-pont-2024-03-26) compare les angles de CBS News et du Monde. Si la fiche existe déjà, la recherche la retrouve directement.
 
-**Revue RSS.** Examiner les articles associés à la demande. L’essai « Kit Rocha » a atteint `review` sans créer de fiche. Les résultats dépendent du jour.
+**Revue RSS historique avant activation du compte.** L’essai « Kit Rocha » a atteint `review` sans créer de fiche. Les résultats dépendent du jour.
 
 ```powershell
 docker compose exec -T db psql -U fakenews -c "SELECT m.request_id,c.title,c.language,c.published_at,c.url FROM feed_matches m JOIN coverage_candidates c USING (url) WHERE c.provider='global_voices';"

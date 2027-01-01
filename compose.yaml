@@ -106,7 +106,9 @@ services:
       retries: 15
 
   catalog-api:
-    build: ./services/catalog-api
+    build:
+      context: ./services
+      dockerfile: catalog-api/Dockerfile
     environment:
       PGHOST: db
       PGDATABASE: fakenews

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rédaction — FakeNews</title><link rel="stylesheet" href="/styles.css">
+<script src="/api/admin/app.js" defer></script>
+<style>
+header.bar{color:white;background:var(--ink);padding:1rem 4vw}
+.bar{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+.spacer{margin-left:auto}
+main{width:92%;max-width:100rem;margin:auto;display:grid;grid-template-columns:minmax(17rem,1fr) minmax(0,2.5fr);gap:2rem;padding-top:1.5rem}
+aside,article{min-width:0}aside{position:sticky;top:1rem;align-self:start;max-height:95vh;overflow:auto}
+h1{font-size:1.85rem}h2{font-size:1.45rem;margin:1.4rem 0 .6rem}h3{font-size:1.25rem;margin:.5rem 0}
+label{display:grid;gap:.25rem;font-size:.88rem;font-weight:600;min-width:0;margin-top:.7rem}
+input,select,textarea{width:100%;min-width:0;padding:.6rem;background:white;color:var(--ink);border:1px solid var(--line);font:1rem var(--sans);border-radius:3px}
+input[type=checkbox]{width:auto;accent-color:var(--red)}
+textarea{resize:vertical;min-height:5rem}
+#queue button{display:block;text-align:left;background:none;width:100%;border-radius:0;border-bottom:1px solid var(--line);padding:1rem .75rem;overflow-wrap:anywhere}
+#queue button:hover,#queue button[aria-current]{background:var(--tint);box-shadow:inset 4px 0 var(--accent)}
+small{display:block;color:var(--muted);font-weight:500;font-size:.82rem}
+.fields,.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:0 1rem}
+.source,#preview{background:white;padding:1rem;border-top:3px solid var(--navy);margin-bottom:1rem;overflow-wrap:anywhere}
+.source:has(input[type=checkbox]:not(:checked)){border-color:var(--line);background:#eee}
+.source a{font-weight:600;color:var(--red)}
+.secondary{background:var(--light)}.danger{background:#982e23;color:white}
+.actions{border-top:1px solid var(--line);padding:.75rem 0;position:sticky;bottom:0;background:var(--canvas)}
+#message:not(:empty){padding:.8rem 4vw;background:var(--tint);font-weight:bold;position:sticky;top:0;z-index:3}
+summary{cursor:pointer;font-weight:600;padding:.7rem 0}
+#preview{white-space:pre-wrap}
+@media(max-width:800px){main{display:block}aside{position:static;max-height:21rem;margin-bottom:1.5rem}.actions{position:static}.wordmark{font-size:1.7rem}}
+</style></head>
+<body><header class="bar"><a class="wordmark" href="/">Fake<span>News</span></a> Rédaction
+<a class="spacer" href="/">Voir le site</a><button id="logout">Déconnexion</button></header>
+<p id="message" role="alert"></p>
+<main><aside><h1>Boîte de réception</h1><label>État des dossiers<select id="filter">
+<option value="pending">À traiter</option><option value="draft">Brouillons</option>
+<option value="published">Publiés</option><option value="rejected">Refusés</option>
+<option value="withdrawn">Retirés</option><option value="merged">Fusionnés</option></select></label>
+<div class="bar"><strong id="count"></strong><button class="secondary spacer" id="refresh">Actualiser</button></div>
+<div id="queue"></div></aside><article id="editor"></article></main></body></html>

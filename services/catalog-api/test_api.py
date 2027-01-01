@@ -27,7 +27,7 @@ class CatalogAPITest(unittest.TestCase):
         with psycopg.connect(row_factory=dict_row) as db, db.transaction(force_rollback=True):
             db.execute("""
                 CREATE TEMP TABLE events AS
-                SELECT 'test-' || n AS id, 'Test' AS title, 'Paris' AS city, 'FR' AS country_code,
+                SELECT true AS visible, 'test-' || n AS id, 'Test' AS title, 'Paris' AS city, 'FR' AS country_code,
                        '' AS summary, current_date - n AS event_date,
                        CASE WHEN n=101 THEN 'incendies' ELSE 'accidents' END AS category
                 FROM generate_series(1,101) n

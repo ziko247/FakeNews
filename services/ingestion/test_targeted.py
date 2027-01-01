@@ -8,6 +8,15 @@ from targeted import SOURCES, process_pending, publish, publish_local_sources
 
 
 class TargetedTest(unittest.TestCase):
+    def test_editorial_queue_instead_of_cli(self):
+        self.db.execute("INSERT INTO editor_account (salt,password_hash) VALUES ('test','test')")
+        self.db.execute("INSERT INTO collection_requests (query) VALUES ('incendie paris'),('notre dame')")
+        self.assertEqual(process_pending(self.db), 0)
+        self.assertEqual(self.db.execute("SELECT jsonb_array_length(draft->'sources') FROM reviews").fetchall(), [(2,)])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM feed_matches").fetchone(), (4,))
+        with self.assertRaisesRegex(ValueError, "Administration active"):
+            publish(self.db, SOURCES / "notre_dame.json")
+
     def setUp(self):
         self.db = psycopg.connect()
         self.addCleanup(self.db.close)
@@ -45,6 +54,18 @@ class TargetedTest(unittest.TestCase):
             WHERE c.event_id='minab-2026-02-28'
         """).fetchone(), (5, 5))
         self.assertEqual(self.db.execute("SELECT count(*) FROM collection_requests").fetchone(), (0,))
+
+    def test_local_sources_wait_for_editor(self):
+        from import_demo import validate_corpus, write_catalog
+        import json
+
+        corpus = json.loads(Path("/data/dossiers.json").read_text(encoding="utf-8"))
+        write_catalog(self.db, *validate_corpus(corpus))
+        self.db.execute("INSERT INTO editor_account (salt,password_hash) VALUES ('test','test')")
+        publish_local_sources(self.db)
+        publish_local_sources(self.db)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM reviews WHERE draft ? 'attachment'").fetchone(), (3,))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM coverages WHERE event_id='minab-2026-02-28'").fetchone(), (2,))
 
     def test_country_review_is_scoped_and_unpublished(self):
         for country, source in [("IR", "Iran Press"), ("US", "CBS News"), ("IL", "The Times of Israel")]:

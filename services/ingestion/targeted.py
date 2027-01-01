@@ -6,11 +6,42 @@ from pathlib import Path
 from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 
 SOURCES = Path("/data/targeted")
 # Les autres fichiers, dont les JO de Paris, servent uniquement aux expériences DVC.
 REVIEW_FILES = ("baltimore_bridge.json", "notre_dame.json")
+
+
+def enqueue_local(db, corpus):
+    """Un dossier de démonstration demandé suit la même validation que les flux."""
+    from import_demo import validate_corpus
+    _, tables = validate_corpus(corpus)
+    event, = tables["events"]
+    db.execute("LOCK TABLE reviews IN SHARE ROW EXCLUSIVE MODE")
+    if db.execute("SELECT 1 FROM events WHERE id=%s", (event["id"],)).fetchone():
+        return
+    media = {m["id"]: m for m in tables["media"]}
+    annotations = {c["article_id"]: c for c in tables["coverages"]}
+    sources = []
+    for article in tables["articles"]:
+        url = article["url"]
+        if db.execute("""SELECT 1 FROM reviews, jsonb_array_elements(draft->'sources') s
+                         WHERE s->>'url'=%s""", (url,)).fetchone():
+            continue
+        outlet = media[article["media_id"]]
+        coverage = annotations[article["id"]]
+        sources.append(dict(url=url, title=article["title"], name=outlet["name"],
+                            language=article["language"], date=article["publication_date"],
+                            credit=article.get("reporting_credit") or "", country=outlet.get("country_code") or "",
+                            original=corpus.get("original_urls", {}).get(url),
+                            angle=coverage["angle"], basis=coverage["annotation_basis"]))
+    if sources:
+        draft = dict(title=event["title"], category=event["category"], summary=event["summary"],
+                     city=event["city"], date=event["date"], country=event["country_code"],
+                     countries=", ".join(event["concerned_country_codes"]), sources=sources)
+        db.execute("INSERT INTO reviews (draft) VALUES (%s)", (Jsonb(draft),))
 
 
 def collect(connection, query, country):
@@ -56,6 +87,8 @@ def collect(connection, query, country):
         if results:
             import_batch(connection, {"provider": "manual_review",
                                       "cases": [{"id": event["id"], "results": results}]})
+            if not country and connection.execute("SELECT 1 FROM editor_account").fetchone():
+                enqueue_local(connection, corpus)
             return event["id"]
     return None
 
@@ -65,11 +98,14 @@ def publish_local_sources(connection):
     from import_candidates import import_batch
     from publish_coverage import publish_coverage
 
+    private = connection.execute("SELECT 1 FROM editor_account").fetchone()
     batch = json.loads((SOURCES / "local_sources.json").read_text(encoding="utf-8"))
     for case in batch["cases"]:
         event_id = case["id"]
         with connection.transaction():
-            if not connection.execute("SELECT 1 FROM events WHERE id=%s", (event_id,)).fetchone():
+            event = connection.execute("""SELECT title,category,event_date,city,country_code,summary
+                                          FROM events WHERE visible AND id=%s""", (event_id,)).fetchone()
+            if not event:
                 continue
             for row in case["results"]:
                 if row["review_label"] != "same_episode" or not row.get("angle"):
@@ -78,6 +114,20 @@ def publish_local_sources(connection):
                     SELECT 1 FROM coverages c JOIN articles a ON a.id=c.article_id
                     WHERE c.event_id=%s AND a.url=%s
                 """, (event_id, row["url"])).fetchone():
+                    continue
+                if private:
+                    connection.execute("LOCK TABLE reviews IN SHARE ROW EXCLUSIVE MODE")
+                    if connection.execute("""SELECT 1 FROM reviews, jsonb_array_elements(draft->'sources') s
+                                             WHERE s->>'url'=%s""", (row["url"],)).fetchone():
+                        continue
+                    source = dict(url=row["url"], title=row["title"], language=row["language"],
+                                  name=row["source_name"], country=row["provider_source_country"],
+                                  credit=row.get("reporting_credit") or "", date=row["publication_date"],
+                                  basis="excerpt", angle=row["angle"], original=row.get("original_url"))
+                    draft = dict(attachment=event_id, title=event[0], category=event[1] or "",
+                                 date=event[2].isoformat(), city=event[3], country=event[4],
+                                 summary=event[5], sources=[source])
+                    connection.execute("INSERT INTO reviews (draft) VALUES (%s)", (Jsonb(draft),))
                     continue
                 import_batch(connection, {"provider": batch["provider"],
                                           "cases": [{"id": event_id, "results": [row]}]})
@@ -126,10 +176,15 @@ def process_pending(connection):
                         """, (request_id, query, query))
                         if matches.rowcount:
                             status = "review"
-                    if event_key and not country and connection.execute(
-                        "SELECT 1 FROM events WHERE id = %s", (event_key,)
-                    ).fetchone():
-                        status = "published"
+                    if event_key and not country:
+                        connection.execute("""INSERT INTO feed_matches (request_id,url)
+                            SELECT %s,url FROM coverage_candidates WHERE provider='manual_review'
+                            AND event_key=%s ON CONFLICT DO NOTHING""", (request_id, event_key))
+                        existing = connection.execute("""SELECT e.id FROM events e JOIN coverages c ON c.event_id=e.id
+                            JOIN articles a ON a.id=c.article_id JOIN feed_matches f ON f.url=a.url
+                            WHERE f.request_id=%s AND e.visible LIMIT 1""", (request_id,)).fetchone()
+                        if existing:
+                            status, event_key = "published", existing[0]
             except Exception:
                 logging.exception("Échec de la collecte %s", request_id)
                 status, event_key = "failed", None

@@ -17,7 +17,7 @@ SEARCH_EVENTS = """
                tsvector_to_array(to_tsvector('french', translate(title || ' ' || city, '’', chr(39)))) AS heading,
                tsvector_to_array(to_tsvector('french', translate(summary || ' ' || search_titles, '’', chr(39)))) AS body
         FROM events
-        WHERE (%s::text IS NULL OR category = %s)
+        WHERE visible AND (%s::text IS NULL OR category = %s)
     )
     SELECT id, matches.total + 3 * matches.heading AS score
     FROM documents CROSS JOIN query

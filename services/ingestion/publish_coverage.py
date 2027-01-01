@@ -24,6 +24,8 @@ def publish_coverage(connection, review):
 
     event_id, url = coverage["event_id"], article["url"]
     with connection.transaction(), connection.cursor() as cursor:
+        if connection.execute("SELECT 1 FROM editor_account").fetchone():
+            raise ValueError("Administration active. Publiez depuis /admin.")
         cursor.execute("SELECT id FROM events WHERE id = %s FOR NO KEY UPDATE", (event_id,))
         if cursor.fetchone() is None:
             raise ValueError("Événement introuvable dans le catalogue.")

@@ -3,7 +3,8 @@
 ## Consignes du professeur
 
 - [x] **Phase A, 31 décembre 2026.** Migrer les catégories et filtrer le fil et la recherche côté serveur. Les 20 événements et 45 couvertures sont conservés. L’unique incendie en position 101 remonte dans le fil et la recherche filtrés. Parcours Edge vérifié à 320, 375 et 1 280 px, y compris une recherche vide, le retour depuis Minab et un ancien lien de rubrique. Les 39 tests locaux passent.
-- [ ] **Phase B.** Ajouter la file privée et la validation administrative selon le [plan](../docs/PLAN_CONSIGNES_PROF.md).
+- [x] **Phase B, 31 décembre 2026.** [Rédaction privée](http://localhost:8080/admin) avec 24 dossiers en attente, 20 fiches publiques et 45 couvertures au contrôle. Vérification Edge sur base isolée avec Notre-Dame, du brouillon au retrait. 47 tests locaux passent. Le traitement des demandes fonctionne. Le dernier essai NewsAPI a échoué sur la résolution DNS, rétablie depuis sans nouvel appel.
+- [ ] **Phase C.** Comparer les médias à une déclaration officielle et filtrer les sources depuis le graphique.
 
 ## Collecte et regroupement
 

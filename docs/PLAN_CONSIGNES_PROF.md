@@ -1,6 +1,6 @@
 # FakeNews — Plan de conception pour les quatre consignes du professeur
 
-Le 31 décembre 2026, la phase A est vérifiée. Les phases B à D restent à réaliser. Ce plan précise notamment la publication prévue à l’étape 18. L’étape 15 reste reportée.
+Le 31 décembre 2026, les phases A et B sont vérifiées localement. Les phases C et D restent à réaliser. Ce plan précise notamment la publication prévue à l’étape 18. L’étape 15 reste reportée.
 
 ## 1. Comparer les médias à une déclaration officielle
 
@@ -89,7 +89,7 @@ flowchart TD
 
 **Publication.** Réutiliser les validations Python. Écrire la fiche et ses relations en une transaction après accord. Les fiches actuelles restent accessibles. Soumettre les nouvelles couvertures automatiques à validation avant leur affichage et empêcher les imports de démonstration de contourner cette règle en exploitation.
 
-**Contrôle prévu.** Un visiteur ne peut ni ouvrir un brouillon par son URL ni valider un article. Une publication apparaît une seule fois dans le fil et la recherche. Un refus survit au prochain passage Airflow. Deux clics de validation ou une erreur SQL ne créent aucune fiche partielle.
+**Contrôle réalisé localement.** Un visiteur ne peut ni ouvrir un brouillon par son URL ni valider un article. Une publication apparaît une seule fois dans le fil et la recherche. Un refus survit au prochain passage Airflow. Deux clics de validation ou une erreur SQL ne créent aucune fiche partielle.
 
 ## Ordre de réalisation proposé
 

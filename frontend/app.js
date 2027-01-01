@@ -325,7 +325,7 @@ function showEvent(event) {
 
   if (event.missing_coverage_country_codes.length) {
     const countries = event.missing_coverage_country_codes.map(countryName).join(", ");
-    coverage.append(element("p", `Couverture locale manquante pour ces pays : ${countries}. Les sources vérifiées sont ajoutées automatiquement.`, "notice"));
+    coverage.append(element("p", `Couverture locale manquante pour ces pays : ${countries}. Toute nouvelle source doit être validée avant publication.`, "notice"));
   }
   const cards = element("div", undefined, "coverage-grid");
   for (const item of event.coverages) {

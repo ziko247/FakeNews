@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Query
 from prometheus_fastapi_instrumentator import Instrumentator
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
+from admin import router
 
 
 Category = Literal["conflits", "catastrophes", "accidents", "incendies"]
@@ -94,6 +95,7 @@ class EventDetail(EventSummary):
 
 
 app = FastAPI(title="FakeNews · Catalogue")
+app.include_router(router)
 Instrumentator(excluded_handlers=["/metrics", "/openapi.json"]).instrument(app).expose(app, include_in_schema=False)
 
 
@@ -123,7 +125,7 @@ def list_events(limit: Annotated[int, Query(ge=1, le=100)] = 20,
                 offset: Annotated[int, Query(ge=0)] = 0, category: Category | None = None):
     with read_catalog() as connection:
         rows = connection.execute(FEED_SELECT + """
-            WHERE (%s::text IS NULL OR category = %s)
+            WHERE visible AND (%s::text IS NULL OR category = %s)
             ORDER BY event_date DESC, id
             LIMIT %s OFFSET %s
         """, (category, category, limit + 1, offset)).fetchall()
@@ -192,7 +194,7 @@ def search_catalog(q: Annotated[str, Query(min_length=1, max_length=250)], categ
         return {"events": []}
     with read_catalog() as connection:
         events = connection.execute(FEED_SELECT + """
-            WHERE id = ANY(%s)
+            WHERE visible AND id = ANY(%s)
             ORDER BY array_position(%s::text[], id)
         """, (event_ids, event_ids)).fetchall()
     return {"events": events}
@@ -206,7 +208,7 @@ def get_event(event_id: str):
                    jsonb_build_object('city', city, 'country_code', country_code) AS location,
                    annotation_language, reported_in_common, disputed_claims
             FROM events
-            WHERE id = %s
+            WHERE visible AND id = %s
         """, (event_id,)).fetchone()
         if event is None:
             raise HTTPException(status_code=404, detail="Événement introuvable.")

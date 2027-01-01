@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion à la rédaction — FakeNews</title><link rel="stylesheet" href="/styles.css">
+<style>main{max-width:28rem;margin:10vh auto;padding:1.25rem}form,input{display:grid;gap:1rem}input{border:1px solid var(--muted)}h1{margin:2rem 0 1rem}</style>
+<script src="/api/admin/app.js" defer></script></head>
+<body><main><a class="wordmark" href="/">Fake<span>News</span></a>
+<h1>Accès à la rédaction</h1><form id="login">
+<label for="password">Mot de passe administrateur</label>
+<input type="password" id="password" required autocomplete="current-password">
+<button>Se connecter</button><p role="alert" id="message"></p>
+</form></main></body></html>

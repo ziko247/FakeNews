@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS events (
 );
 
 ALTER TABLE events ADD COLUMN IF NOT EXISTS search_titles text NOT NULL DEFAULT '';
+ALTER TABLE events ADD COLUMN IF NOT EXISTS visible boolean NOT NULL DEFAULT true;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS category text
     CHECK (category IN ('conflits', 'catastrophes', 'accidents', 'incendies'));
 
@@ -86,4 +87,31 @@ CREATE TABLE IF NOT EXISTS news_groups (
     url text PRIMARY KEY,
     anchor_url text NOT NULL,
     topic text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS editor_account (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+    salt bytea NOT NULL,
+    password_hash bytea NOT NULL,
+    session_hash bytea,
+    expires_at timestamptz,
+    failures integer NOT NULL DEFAULT 0,
+    blocked_until timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    parent uuid REFERENCES reviews,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    version integer NOT NULL DEFAULT 1,
+    status text NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending','draft','rejected','published','withdrawn','merged')),
+    draft jsonb NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS review_log (
+    review_id uuid NOT NULL REFERENCES reviews,
+    at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    action text NOT NULL,
+    reason text NOT NULL DEFAULT ''
 );

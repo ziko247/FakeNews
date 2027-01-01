@@ -43,13 +43,9 @@ Chercher **pont Baltimore** et ouvrir [la fiche](http://localhost:8080/?event=ba
 
 Dans un autre onglet, chercher **incendie Paris** et cliquer sur **Demander une collecte**. Laisser l’onglet ouvert. Airflow relève les demandes chaque minute. Montrer que les candidats restent privés tant que la vérification éditoriale est en attente. Les données viennent de fichiers locaux.
 
-Après relecture du [dossier Notre-Dame](../data/demo/targeted/notre_dame.json), publier avec la commande suivante, puis cliquer sur **Vérifier l’état** et **Relancer la recherche**.
+Ouvrir [la rédaction](http://localhost:8080/admin) sans projeter le mot de passe. Cliquer sur **Actualiser** et relire les deux sources de Notre-Dame. Enregistrer un brouillon. Dans l’autre onglet, vérifier que la recherche publique reste vide. Ouvrir **Aperçu**, puis **Publier** après validation. Revenir à la demande, cliquer sur **Vérifier l’état** et relancer la recherche.
 
-```powershell
-docker compose run --rm ingestion python targeted.py --publish /data/targeted/notre_dame.json
-```
-
-Si Notre-Dame est déjà visible, montrer sa fiche et l’historique de `collect_requests` sans supprimer de données. Sur une installation neuve, pour préparer Baltimore, demander d’abord **pont Baltimore**, attendre la revue, puis utiliser la même commande avec `/data/targeted/baltimore_bridge.json`.
+Si la fiche est déjà visible, montrer la liste **Publiés** et l’historique des décisions. Pour démontrer le contrôle d’accès, ouvrir la rédaction dans une fenêtre privée. Elle demande une connexion.
 
 ## 4 à 5 min 30 · Échec et reprise
 
@@ -115,7 +111,7 @@ Dans [Airflow](http://localhost:8081), ouvrir chaque DAG, puis une exécution, s
 | DAG | Déclenchement | Preuve à montrer |
 | --- | --- | --- |
 | [import_gdelt](../infra/airflow/dags/import_gdelt.py) | Quotidien ou manuel | 5 rattachements traités. Avec le lot absent, deux tentatives puis `failed`. |
-| [collect_requests](../infra/airflow/dags/collect_requests.py) | Chaque minute | Une demande pour Notre-Dame passe de `queued` à `review`, puis à `published` après la commande éditoriale. |
+| [collect_requests](../infra/airflow/dags/collect_requests.py) | Chaque minute | Une demande pour Notre-Dame passe de `queued` à `review`, puis à `published` après publication dans la rédaction. |
 | [collect_rss](../infra/airflow/dags/collect_rss.py) | Horaire, en pause après essai | Ouvrir le passage planifié du 30 décembre 2026 et les journaux de `ingest`. |
 
 ```powershell
@@ -213,7 +209,7 @@ Ouvrir `evaluation/drift.html` ou l’artefact `drift.html` dans MLflow. Dans [d
 
 **Preuve vérifiée.** Sur le [push du commit 63d9623](https://github.com/ziko247/FakeNews/actions/runs/52588782247), le job `test` a réussi. Les jobs `publish` et `verify` ont été ignorés car le déclencheur était un push de branche.
 
-Ouvrir [le test de branche sur GitHub](https://github.com/ziko247/FakeNews/actions/runs/52588782247) et le job `test`. Montrer les cinq constructions et la recherche par le proxy dans [le script de CI](../.github/scripts/test-images.sh). Le commit `63d9623` précède le connecteur RSS. Les essais locaux de la phase A couvrent 23 tests d’ingestion, 10 du catalogue et 1 du moteur de recherche.
+Ouvrir [le test de branche sur GitHub](https://github.com/ziko247/FakeNews/actions/runs/52588782247) et le job `test`. Montrer les cinq constructions et la recherche par le proxy dans [le script de CI](../.github/scripts/test-images.sh). Le commit `63d9623` précède le connecteur RSS. Les essais locaux de la phase B couvrent 25 tests d’ingestion, 16 du catalogue et 1 du moteur de recherche.
 
 Dans [le workflow](../.github/workflows/ingestion.yml), distinguer le test sur branche ou PR des jobs `publish` et `verify` réservés aux tags de version. Montrer [les cinq noms d’images](../compose.images.yaml). Un job ignoré sur une branche ne valide pas la publication. Aucun tag à créer devant le jury. La livraison sur GHCR reste à confirmer.
 

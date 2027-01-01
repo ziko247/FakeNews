@@ -107,7 +107,7 @@ Les variantes ont été rédigées à la main. Sur les quatre requêtes arabes a
 
 ## 5. Comment tester et livrer une version
 
-Depuis PowerShell, `uv` prépare l’environnement Python local et `uvx` exécute DVC. PyYAML lit le verrou DVC pendant l’évaluation. Les tests Python utilisent `unittest` et `unittest.mock` pour reproduire certains incidents sans appeler un fournisseur. La suite compte 39 tests, dont 23 pour l’ingestion, 10 pour le catalogue, 1 pour la recherche, 3 pour le corpus et 2 pour l’évaluation.
+Depuis PowerShell, `uv` prépare l’environnement Python local et `uvx` exécute DVC. PyYAML lit le verrou DVC pendant l’évaluation. Les tests Python utilisent `unittest` et `unittest.mock` pour reproduire certains incidents sans appeler un fournisseur. La suite compte 47 tests, dont 25 pour l’ingestion, 16 pour le catalogue, 1 pour la recherche, 3 pour le corpus et 2 pour l’évaluation.
 
 Pour essayer une route à la main, ouvrir [Swagger UI](http://localhost:8000/docs), choisir `GET /search` et saisir « pont Baltimore ». FastAPI génère la description OpenAPI dont Swagger UI se sert pour proposer les champs et afficher la réponse JSON.
 

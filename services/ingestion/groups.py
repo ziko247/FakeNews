@@ -1,6 +1,7 @@
 """Regroupements provisoires des titres récents, sans publication."""
 import re
 from datetime import timedelta
+from psycopg.types.json import Jsonb
 
 
 TOPICS = {
@@ -52,11 +53,46 @@ def regroup(db):
     with db.transaction(), db.cursor() as cursor:
         cursor.execute("LOCK TABLE news_groups IN SHARE ROW EXCLUSIVE MODE")
         rows = db.execute("""
-            SELECT url, title, published_at FROM coverage_candidates
+            SELECT DISTINCT url, title, published_at FROM coverage_candidates
             WHERE provider IN ('global_voices','newsapi') AND title IS NOT NULL
               AND published_at BETWEEN now() - interval '30 days' AND now()
             ORDER BY published_at, url
         """).fetchall()
         cursor.execute("DELETE FROM news_groups")
-        cursor.executemany("INSERT INTO news_groups (url, anchor_url, topic) VALUES (%s,%s,%s)",
+        cursor.executemany("INSERT INTO news_groups (url, anchor_url, topic) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
                            cluster(rows))
+        enqueue(db)
+
+
+def enqueue(db):
+    """Conserver une copie privée des pistes, même après expiration du groupe."""
+    with db.transaction(), db.cursor() as cur:
+        cur.execute("LOCK TABLE reviews IN SHARE ROW EXCLUSIVE MODE")
+        cur.execute("""SELECT id, draft FROM reviews ORDER BY created_at""")
+        seen = {s["url"]: key for key, draft in cur for s in draft["sources"]}
+        cur.execute("""
+            SELECT DISTINCT ON (g.url) g.anchor_url, g.topic, c.url, c.title, c.source_name,
+                   c.language, c.published_at, c.original_article_uri, c.observed_at
+            FROM news_groups g JOIN coverage_candidates c USING(url)
+            WHERE c.provider IN ('newsapi','global_voices') AND c.published_at IS NOT NULL
+            ORDER BY g.url, c.observed_at DESC
+        """)
+        batches = {}
+        for anchor, topic, url, title, name, lang, date, original, observed in cur:
+            batch = batches.setdefault(anchor, {"topic": topic, "sources": [], "parent": None})
+            if url in seen:
+                batch["parent"] = seen[url]
+                continue
+            batch["sources"].append(dict(url=url, title=title, name=name, language=lang,
+                                         date=date.date().isoformat(), original=original,
+                                         observed=observed.isoformat() if observed else None))
+        for batch in batches.values():
+            if not batch["sources"]:
+                continue
+            first = batch["sources"][0]
+            category = {"conflit": "conflits", "catastrophe": "catastrophes",
+                        "accident": "accidents"}.get(batch["topic"], "")
+            if re.search(r"\b(fire|incendie|حريق)\b", first["title"], re.I):
+                category = "incendies"
+            draft = dict(title=first["title"], category=category, sources=batch["sources"])
+            cur.execute("INSERT INTO reviews (draft, parent) VALUES (%s,%s)", (Jsonb(draft), batch["parent"]))

@@ -113,7 +113,7 @@ def migrate_categories(connection):
                                (category, list(ids)))
 
 
-def write_catalog(connection, language, tables):
+def write_catalog(connection, language, tables, *, editorial=False):
     events = [
         dict(event, annotation_language=language,
              reported_in_common=Jsonb(event["reported_in_common"]),
@@ -122,7 +122,10 @@ def write_catalog(connection, language, tables):
     ]
     # Les contraintes SQL annulent le lot entier si un rattachement est invalide.
     with connection.transaction(), connection.cursor() as cursor:
-        migrate_categories(connection)
+        if not editorial:
+            migrate_categories(connection)
+            if connection.execute("SELECT 1 FROM editor_account").fetchone():
+                raise ValueError("Administration active. Publiez depuis /admin.")
         cursor.executemany("""
             INSERT INTO events (id, category, title, search_titles, event_date, city, country_code, concerned_country_codes,
                                 summary, annotation_language, reported_in_common, disputed_claims)
