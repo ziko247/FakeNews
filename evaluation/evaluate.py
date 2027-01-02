@@ -80,7 +80,8 @@ def main():
 
     mlflow.set_tracking_uri("sqlite:///evaluation/mlflow.db")
     mlflow.set_experiment("FakeNews")
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    commit = (subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+              if (HERE.parent / ".git").exists() else "archive-sans-git")
     for name, ranking, params in [
         ("PostgreSQL", postgres["results"], {"config": "french", "title_bonus": 3}),
         ("E5", semantic, {"model": embeddings.MODEL, "revision": embeddings.REVISION,

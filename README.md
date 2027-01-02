@@ -1,4 +1,131 @@
-# FakeNews
+# FakeNews — Comparer les récits médiatiques
+
+Une recherche ou un clic dans le fil ouvre la même fiche. Le lecteur compare les angles des articles, les déclarations attribuées et les sources d’origine. La rédaction valide les publications. Le graphique repose sur des annotations éditoriales et ne détermine pas la véracité des nouvelles.
+
+**Pour évaluer le projet**, suivre les sections 1 à 3. La démonstration contient 20 événements et 45 couvertures. Elle fonctionne sans clé d’actualité. La section 4 ajoute les expériences ML. Les tests et les autres commandes sont facultatifs.
+
+[Guide technique](GUIDE_TECHNIQUE_FAKENEWS.md) | [Architecture et rapport PDF](docs/Rapport_technique_FakeNews.pdf) | [Parcours de soutenance](docs/DEMO_SOUTENANCE.md) | [Repères dans le code](docs/REPERES_CODE.md)
+
+## 1. Préparer le poste
+
+- Sous Windows, démarrer Docker Desktop en mode conteneurs Linux avec Docker Compose v2. Prévoir Internet pour télécharger les images et dépendances la première fois.
+- Extraire complètement le ZIP fourni, y compris les dossiers cachés, ou utiliser une copie Git de la même version. Ouvrir PowerShell dans le dossier contenant `compose.yaml`. Garder ce dossier et son nom pour les relances.
+- Vérifier que les ports locaux 8080, 8000, 8081, 3000 et 9090 sont disponibles. MLflow utilise aussi 5000. Si le projet est déjà installé, aller aux [relances](#relances).
+- Exécuter chaque commande dans l’ordre. Si une commande échoue, corriger l’erreur avant de poursuivre. Dans PowerShell, un bloc collé peut continuer malgré un échec Docker.
+
+```powershell
+Test-Path .\compose.yaml
+docker version
+docker compose version
+```
+
+Attendre `True`, les informations Client et Server de Docker et la version de Compose.
+
+## 2. Première installation
+
+**1. Initialiser une base neuve.** Docker Compose v2 suffit pour le site et la supervision. Aucune clé fournisseur n’est nécessaire pour les données de démonstration. Conserver le fichier `.env` avec le volume PostgreSQL.
+
+```powershell
+docker compose version
+if (-not (Test-Path .env)) {
+    Set-Content .env "POSTGRES_PASSWORD=$((New-Guid).Guid)" -Encoding ASCII
+}
+docker compose build ingestion search catalog-api frontend airflow
+docker compose up -d --wait db
+docker compose run --rm --no-deps ingestion
+docker compose run --rm --no-deps ingestion python import_candidates.py /data/coverage_followup.json
+docker compose run --rm --no-deps ingestion python publish_coverage.py /data/approved_amu_coverage.json
+docker compose run --rm --no-deps ingestion python import_demo.py /data/targeted/baltimore_bridge.json
+docker compose run --rm --no-deps ingestion python import_demo.py /data/dossiers.json
+docker compose exec -T db psql -U fakenews -c "SELECT count(*) FROM events; SELECT count(*) FROM coverages;"
+```
+
+**2. Vérifier 20 événements et 45 couvertures avant de créer le compte.** La création du compte verrouille les imports de démonstration. Enregistrer le mot de passe affiché dans un gestionnaire de mots de passe. La dernière commande ajoute deux propositions privées sur Minab.
+
+```powershell
+docker compose run --rm --no-deps catalog-api python admin.py
+docker compose run --rm --no-deps ingestion python targeted.py --diversity
+```
+
+**3. Démarrer la pile et alimenter le tableau de bord.** Attendre que les services soient prêts. Si Airflow ne trouve pas encore le DAG, attendre une minute puis répéter uniquement les deux dernières commandes.
+
+```powershell
+docker compose up -d --wait --wait-timeout 240 frontend airflow grafana
+docker compose ps
+docker compose exec -T airflow airflow dags unpause import_gdelt
+docker compose exec -T airflow airflow dags trigger import_gdelt
+```
+
+Le DAG rejoue un lot GDELT fourni. Cinq candidats sont attendus après succès. Les nouvelles collectes NewsAPI et RSS restent facultatives et en pause à la première installation. Pour les configurer, consulter [les connecteurs](#actualités-récentes-et-groupes-provisoires).
+
+## 3. Vérifier la démonstration
+
+| Interface | Manipulation et résultat attendu |
+|---|---|
+| [Fil](http://localhost:8080) | 20 dossiers sur une base neuve. Chercher **Minab** puis ouvrir la fiche. En sélectionnant **Contestent**, The Guardian apparaît. |
+| [Reko Diq](http://localhost:8080/?event=reko-diq-briefing-2026-12-21) | Quatre articles et une lacune pour l’Afghanistan. Alterner Pakistan et Inde puis sélectionner **Rapportent sans avis**. |
+| [Rédaction](http://localhost:8080/admin) | Saisir le mot de passe généré en étape 2. Ouvrir **À traiter**, puis **Aperçu** pour New Lines Magazine ou Bellingcat. Publier modifierait les données locales. |
+| [API FastAPI](http://localhost:8000/docs) | Tester `GET /events` ou `GET /search` avec `Minab`. |
+| [Airflow](http://localhost:8081) | Compte `admin`, mot de passe distinct obtenu ci-dessous. Ouvrir `import_gdelt` et ses journaux. |
+| [Prometheus](http://localhost:9090/query) | Saisir `up`, puis **Execute**. Les trois cibles doivent valoir 1. |
+| [Grafana](http://localhost:3000/d/fakenews/fakenews) | Accès en lecture sans connexion. Attendre le succès du DAG et quelques relevés. Relancer des recherches pour alimenter les courbes. |
+
+Pour lire le mot de passe Airflow, exécuter cette commande en privé et utiliser la valeur associée à `admin`.
+
+```powershell
+docker compose exec -T airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated
+```
+
+Le projet est prêt pour la démonstration web. Les chiffres des collectes et les expériences de l’auteur ne sont pas livrés comme base active.
+
+## 4. DVC, MLflow et Evidently
+
+Uniquement pour cette partie, installer [uv](https://docs.astral.sh/uv/getting-started/installation/). Laisser Docker actif. Prévoir Internet pour Python 3.12, les dépendances et le modèle E5. La première exécution peut prendre plusieurs minutes. Le bloc configure DVC sans Git si vous utilisez le ZIP. Le stockage DVC est local.
+
+```powershell
+uv --version
+if (!(Test-Path .git) -and !(Test-Path .dvc/config.local)) {
+    @('[core]', '    no_scm = true') | Set-Content .dvc/config.local -Encoding ASCII
+}
+uv venv --python 3.12 .venv
+uv pip install --python .venv\Scripts\python.exe -r evaluation/requirements.txt
+uvx --python 3.12 dvc==3.66.1 repro evaluation/dvc.yaml
+uvx --python 3.12 dvc==3.66.1 push
+uvx --python 3.12 dvc==3.66.1 status -c
+.\.venv\Scripts\python.exe -X utf8 evaluation/evaluate.py --without-search-titles
+.\.venv\Scripts\python.exe -X utf8 evaluation/evaluate.py
+.\.venv\Scripts\python.exe -X utf8 evaluation/check_evaluation.py -v
+Start-Process .\evaluation\drift.html
+```
+
+Résultat attendu après la première installation complète, deux tests réussis et un rapport Evidently sur un lot simulé. Le ZIP produit la mention `archive-sans-git` dans MLflow. Le corpus reste identifié par son empreinte DVC.
+
+Dans un second terminal ouvert à la racine, démarrer MLflow. Laisser la commande tourner et ouvrir [MLflow](http://127.0.0.1:5000) → **Model training** → **FakeNews** → **Runs**. Les deux évaluations produisent quatre exécutions PostgreSQL et E5.
+
+```powershell
+.\.venv\Scripts\mlflow.exe server --backend-store-uri sqlite:///evaluation/mlflow.db --host 127.0.0.1 --port 5000 --workers 1
+```
+
+## Relances
+
+Ouvrir Docker Desktop puis PowerShell dans le même dossier. Conserver le fichier `.env` et les volumes. Ne pas recréer le compte ni réimporter la démo.
+
+```powershell
+docker compose up -d --wait --wait-timeout 240 frontend airflow grafana
+docker compose ps
+```
+
+Huit conteneurs sont attendus. L’ingestion est ponctuelle. Pour retrouver MLflow, relancer uniquement la commande serveur de la section 4. Le rapport Evidently reste dans `evaluation/drift.html`.
+
+**Arrêt** — utiliser `Ctrl+C` dans le terminal MLflow puis `docker compose --profile tools stop` pour Docker. Éviter `down -v`, qui supprime les volumes.
+
+**Dépannage.** Si le port est occupé, arrêter le service concurrent ou modifier le port correspondant dans `.env` et adapter les liens. Si le mot de passe de la rédaction est perdu, suivre [la procédure de renouvellement](#administration-locale). Pour diagnostiquer un démarrage, utiliser `docker compose ps -a` puis `docker compose logs --tail 40 frontend catalog-api search`. Ne pas partager de journaux contenant des secrets.
+
+---
+
+## Référence technique
+
+Les sections suivantes documentent des composants et des essais indépendants. **Ne pas exécuter tous les blocs à la suite.** Les imports initiaux et certaines commandes de publication en ligne de commande sont volontairement bloqués après la création du compte.
 
 ## Administration locale
 
@@ -6,17 +133,9 @@ La file **À traiter** vérifie les arrivées chaque minute quand la page est vi
 
 Dans **Déclarations et positions**, reprendre une déclaration déjà attribuée pour remplir le texte, l’auteur et la source. Contrôler le pays de l’autorité et les justifications. Le décompte évolue pendant la saisie. La comparaison est enregistrée uniquement lors de sa validation explicite.
 
-Ouvrir [la rédaction](http://localhost:8080/admin). Sur ce poste, le mot de passe généré est dans `.env.admin` à la racine, hors Git. Le compte unique utilise une empreinte scrypt en base. La session expire après deux heures. Une nouvelle connexion remplace la précédente. Cette configuration HTTP est réservée à la machine locale.
+Ouvrir [la rédaction](http://localhost:8080/admin). Le mot de passe est généré par `admin.py` à la première installation. Le compte unique utilise une empreinte scrypt en base. La session expire après deux heures. Une nouvelle connexion remplace la précédente. Cette configuration HTTP est réservée à la machine locale.
 
-Sur une nouvelle installation, [importer le corpus de démonstration](#import-local-du-corpus) **avant** de créer le compte. Les commandes suivantes construisent les services puis initialisent le compte une seule fois. Ranger le mot de passe affiché dans un gestionnaire de mots de passe. Pour le renouveler, utiliser `python admin.py --reset` dans le conteneur du catalogue.
-
-```powershell
-docker compose build ingestion airflow search catalog-api frontend
-docker compose run --rm catalog-api python admin.py
-docker compose up -d --wait frontend airflow
-```
-
-Une fois le compte créé, relancer uniquement la dernière commande. Les imports de démonstration et les publications en ligne de commande sont alors bloqués. L’import de candidats reste disponible. La création du compte reprend les groupes présents et chaque nouvelle collecte alimente la boîte privée. Cliquer sur **Actualiser** pour voir les arrivées.
+Pour renouveler volontairement le mot de passe, utiliser `docker compose exec -T catalog-api python admin.py --reset`. Cette commande invalide la session existante. Conserver le nouveau mot de passe hors du dépôt.
 
 1. Choisir un dossier. Vérifier le titre, la catégorie, la date du fait, le lieu et le résumé. Saisir les pays en deux lettres, par exemple FR.
 2. Ouvrir les liens, contrôler les crédits et rédiger un angle par source retenue. Les déclarations exigent un auteur. Les notes privées du brouillon ne sont jamais reprises automatiquement dans le graphique.
@@ -141,6 +260,8 @@ FakeNews/
 ```
 
 ## Import local du corpus
+
+Cette section détaille les imports de première installation. Si le compte existe, utiliser les [relances](#relances).
 
 Depuis la racine du dépôt, lancer Docker Desktop puis exécuter ces commandes dans PowerShell.
 
