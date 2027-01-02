@@ -66,7 +66,7 @@ Relancer sans simulation. Vérifier « Réussi » et une nouvelle heure. Le stat
 
 ## 5 min 30 à 7 min · Quelle recherche retenir ?
 
-Dans MLflow, ouvrir **FakeNews**, comparer les dernières exécutions PostgreSQL et E5. Montrer le même `dvc_md5`, les paramètres et les erreurs dans `results.json`. Le [verrou DVC](../evaluation/dvc.lock) identifie un jeu distinct du catalogue affiché. La [restauration](../README.md#restaurer-le-corpus-avec-dvc) et la reconstruction en dossiers isolés ont donné le même SHA-256.
+Dans MLflow, ouvrir **FakeNews**, comparer les dernières exécutions PostgreSQL et E5. Montrer le même `dvc_md5`, les paramètres et les erreurs dans `results.json`. Le [verrou DVC](../evaluation/dvc.lock) identifie un jeu distinct du catalogue affiché. La [restauration](../REFERENCE_TECHNIQUE.md#restaurer-le-corpus-avec-dvc) et la reconstruction en dossiers isolés ont donné le même SHA-256.
 
 | Sur les 20 requêtes | PostgreSQL | E5 |
 | --- | ---: | ---: |
@@ -133,7 +133,7 @@ docker compose run --rm ingestion python -m unittest -v test_event_registry test
 
 Demander la même collecte dans deux onglets. Une seule ligne doit apparaître. Montrer le verrou `FOR UPDATE SKIP LOCKED` dans [targeted.py](../services/ingestion/targeted.py). La contrainte unique regroupe les demandes identiques, le verrou empêche deux traitements simultanés.
 
-**Preuve de collecte réelle.** Montrer le [connecteur Global Voices](../services/ingestion/feeds.py) et son [budget local](../README.md#collecter-des-actualités-par-rss). Vérifier les heures de succès et de prochain essai, puis ouvrir le lien associé à la demande dans le navigateur.
+**Preuve de collecte réelle.** Montrer le [connecteur Global Voices](../services/ingestion/feeds.py) et son [budget local](../REFERENCE_TECHNIQUE.md#collecter-des-actualités-par-rss). Vérifier les heures de succès et de prochain essai, puis ouvrir le lien associé à la demande dans le navigateur.
 
 ```powershell
 docker compose exec -T airflow airflow dags list-runs collect_rss -o plain | Select-Object -First 5
@@ -196,7 +196,7 @@ try {
 } finally { Pop-Location }
 ```
 
-Résultat vérifié sous Windows avec un fichier récupéré et `True` pour l’égalité SHA-256. Le stockage local reste nécessaire à cet essai. Sur un autre poste, [reconstruire le corpus](../README.md#restaurer-le-corpus-avec-dvc) avec `dvc repro`.
+Résultat vérifié sous Windows avec un fichier récupéré et `True` pour l’égalité SHA-256. Le stockage local reste nécessaire à cet essai. Sur un autre poste, [reconstruire le corpus](../REFERENCE_TECHNIQUE.md#restaurer-le-corpus-avec-dvc) avec `dvc repro`.
 
 ### 6. MLflow, E5 et ONNX Runtime
 
