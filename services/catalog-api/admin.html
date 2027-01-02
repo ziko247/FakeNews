@@ -26,6 +26,30 @@ small{display:block;color:var(--muted);font-weight:500;font-size:.82rem}
 summary{cursor:pointer;font-weight:600;padding:.7rem 0}
 #preview{white-space:pre-wrap}
 @media(max-width:800px){main{display:block}aside{position:static;max-height:21rem;margin-bottom:1.5rem}.actions{position:static}.wordmark{font-size:1.7rem}}
+aside { background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:1rem;box-shadow:var(--shadow) }
+aside h1 { font-size:1.65rem }
+aside .bar { margin:.75rem 0 }
+#queue button { line-height:1.35;padding:1rem;font-size:.95rem }
+#queue small { margin-top:.35rem }
+.source,#preview { border-radius:10px;box-shadow:var(--shadow);background:var(--paper);padding:1.25rem }
+.source h3 { font-size:1.6rem }
+.source select,.source input,textarea,select,input { border-radius:6px }
+.sources { gap:1rem }
+.save-status { font-weight:700;color:var(--support);margin-bottom:.35rem }
+.totals { display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0;font-size:.9rem;font-weight:700 }
+.totals span { padding:.4rem .75rem;border-radius:6px;background:var(--wash);color:var(--ink) }
+.totals .support,.totals .oppose { color:var(--tone) }
+.editor-title { font-size:clamp(1.6rem,3vw,2.15rem);margin-top:.7rem }
+.actions { padding-block:1rem;border-top:2px solid var(--navy) }
+.actions .spacer { background:var(--support);color:var(--paper) }
+.actions .spacer:hover { background:var(--navy) }
+.danger { background:var(--negative);color:var(--oppose) }
+.danger:hover { background:var(--oppose);color:var(--paper) }
+select:has(option[value=support]:checked) { color:var(--support);background:var(--positive) }
+select:has(option[value=oppose]:checked) { color:var(--oppose);background:var(--negative) }
+option { background:var(--paper);color:var(--ink) }
+option[value=support] {color:var(--support)}
+option[value=oppose] {color:var(--oppose)}
 </style></head>
 <body><header class="bar"><a class="wordmark" href="/">Fake<span>News</span></a> Rédaction
 <a class="spacer" href="/">Voir le site</a><button id="logout">Déconnexion</button></header>

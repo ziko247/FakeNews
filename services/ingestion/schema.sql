@@ -68,6 +68,13 @@ CREATE TABLE IF NOT EXISTS collection_requests (
     UNIQUE (query, country_code)
 );
 
+ALTER TABLE coverage_candidates ADD COLUMN IF NOT EXISTS reporting_credit text;
+ALTER TABLE media ADD COLUMN IF NOT EXISTS media_type text
+    CHECK (media_type IN ('broadcast','newspaper','magazine','independent','agency','unknown'));
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS genre text
+    CHECK (genre IN ('news','analysis','editorial','opinion','verification','unknown'));
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS original_url text;
+
 CREATE TABLE IF NOT EXISTS feed_state (
     url text PRIMARY KEY,
     attempted_at timestamptz NOT NULL,

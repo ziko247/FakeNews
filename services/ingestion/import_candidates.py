@@ -31,6 +31,7 @@ CANDIDATE_SCHEMA = pa.DataFrameSchema({
     "language": OPTIONAL_TEXT,
     "source_uri": OPTIONAL_TEXT,
     "source_name": OPTIONAL_TEXT,
+    "reporting_credit": OPTIONAL_TEXT,
     "source_location": pa.Column(object, pa.Check(lambda value: isinstance(value, dict), element_wise=True), nullable=True),
     "published_at": TIMESTAMP,
     "observed_at": TIMESTAMP,
@@ -98,6 +99,7 @@ def discovery_rows(batch):
                 "source_uri": result.get("source_uri"),
                 "language": result.get("language"),
                 "source_name": result.get("source_name"),
+                "reporting_credit": result.get("reporting_credit"),
                 "source_location": {"type": "country", "label": {"eng": country}} if country else None,
                 "published_at": timestamp(result.get("published_at")),
                 "observed_at": timestamp(result.get("seen_at")),
@@ -135,18 +137,19 @@ def import_batch(connection, batch):
         cursor.executemany("""
             INSERT INTO coverage_candidates (
                 provider, event_key, url, article_uri, title, language, source_uri, source_name,
-                source_location, published_at, observed_at, is_duplicate, original_article_uri
+                source_location, published_at, observed_at, is_duplicate, original_article_uri, reporting_credit
             ) VALUES (
                 %(provider)s, %(event_key)s, %(url)s, %(article_uri)s, %(title)s, %(language)s, %(source_uri)s,
                 %(source_name)s, %(source_location)s, %(published_at)s, %(observed_at)s,
-                %(is_duplicate)s, %(original_article_uri)s
+                %(is_duplicate)s, %(original_article_uri)s, %(reporting_credit)s
             )
             ON CONFLICT (provider, event_key, url) DO UPDATE SET
                 article_uri = excluded.article_uri, title = excluded.title, language = excluded.language,
                 source_uri = excluded.source_uri, source_name = excluded.source_name,
                 source_location = excluded.source_location, published_at = excluded.published_at,
                 observed_at = excluded.observed_at, is_duplicate = excluded.is_duplicate,
-                original_article_uri = excluded.original_article_uri
+                original_article_uri = excluded.original_article_uri,
+                reporting_credit = COALESCE(excluded.reporting_credit, coverage_candidates.reporting_credit)
         """, rows)
     return len(rows)
 

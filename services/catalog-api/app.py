@@ -57,6 +57,7 @@ class MissingCountry(BaseModel):
 class Media(BaseModel):
     id: str
     name: str
+    media_type: str
     country_code: str | None
 
 
@@ -67,6 +68,8 @@ class Coverage(BaseModel):
     publication_date: date
     language: str
     reporting_credit: str | None
+    genre: str
+    original_url: str | None
     media: Media
     angle: str
     annotation_basis: Literal["article_body", "excerpt", "title"]
@@ -217,7 +220,9 @@ def get_event(event_id: str):
 
         coverages = connection.execute("""
             SELECT a.id AS article_id, a.title, a.url, a.publication_date, a.language, a.reporting_credit,
-                   jsonb_build_object('id', m.id, 'name', m.name, 'country_code', m.country_code) AS media,
+                   COALESCE(a.genre,'unknown') AS genre, a.original_url,
+                   jsonb_build_object('id', m.id, 'name', m.name, 'country_code', m.country_code,
+                                      'media_type', COALESCE(m.media_type,'unknown')) AS media,
                    c.angle, c.annotation_basis
             FROM coverages c
             JOIN articles a ON a.id = c.article_id

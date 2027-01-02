@@ -29,6 +29,8 @@ Ouvrir [le fil](http://localhost:8080), [Airflow](http://localhost:8081), [Grafa
 
 ## 0 à 2 min · Une accusation, deux attributions
 
+Trier par **Plus de médias**, ouvrir Minab et sélectionner **Contestent** en rouge. Le vert indique le soutien. Une catégorie à zéro reste dans la légende sans secteur dans l’anneau. Le nombre au centre compte les médias analysés pour la déclaration choisie.
+
 Montrer les quatre rubriques. Ouvrir Minab directement et comparer les cinq articles. Iran Press, CBS News et The Times of Israel ont été ajoutés automatiquement après relecture. Sur Reko Diq, la lacune afghane reste visible.
 
 Pour tester la phase A, choisir [Catastrophes](http://localhost:8080/?category=catastrophes) et chercher « Minab ». La liste est vide. Cliquer sur « Conflits et tensions » sans ressaisir la phrase, ouvrir la fiche puis revenir aux résultats. La phrase et la rubrique sont conservées.
@@ -39,6 +41,12 @@ Pour tester la phase A, choisir [Catastrophes](http://localhost:8080/?category=c
 4. Sur [Minab](http://localhost:8080/?event=minab-2026-02-28), cliquer sur **Contestent**. Lire la justification sous The Guardian. Les indices relevés dans son analyse vont à l’encontre de la déclaration affichée. Le graphique décrit la lecture de cet extrait, sans établir l’origine du tir.
 
 Si le jury demande comment le graphique est alimenté, ouvrir **Déclarations et positions** dans la rédaction. Montrer la provenance et les justifications sans les republier. Les [exemples](../services/catalog-api/demo_comparisons.json) sont identifiés comme démonstration. Après validation, [le catalogue](../services/catalog-api/comparisons.py) lit la dernière version dans `event_comparisons` et regroupe les articles par média. [La fiche](../frontend/app.js) filtre les cartes avec `showPositions`.
+
+### Phase D · Qui publie et qui signe ?
+
+Sur [Minab](http://localhost:8080/?event=minab-2026-02-28), comparer **CBS News · Chaîne** et **The Guardian · Journal · Analyse**. Dans [la rédaction](http://localhost:8080/admin), ouvrir **À traiter** puis les deux compléments de Minab. Vérifier les liens et distinguer la revue New Lines Magazine de la journaliste Nilo Tabrizy. Pour Bellingcat, la vérification est signée par une équipe. Montrer **Aperçu**. Ne publier qu’après relecture. Si les deux compléments sont déjà publiés, les retrouver dans **Publiés**.
+
+Montrer le [lot enregistré](../data/demo/targeted/diversity.json), puis [la sélection des domaines](../services/ingestion/groups.py) et [le DAG](../infra/airflow/dags/collect_news.py). Les deux exemples de Minab proviennent de la revue manuelle. La requête NewsAPI ciblée reste à vérifier en direct.
 
 ## 2 à 4 min · Un fait divers et une collecte
 

@@ -24,6 +24,16 @@ LEGACY = {
     "incendies": ("palisades-2025-01-07", "crans-2026-01-01", "lahaina-2023-08-08", "notre-dame-2019-04-15"),
 }
 LEGACY_CATEGORY = {key: category for category, keys in LEGACY.items() for key in keys}
+MEDIA_TYPES = {
+    "broadcast": ["abc-news-au", "al-jazeera", "amu-tv", "cbs-news"],
+    "newspaper": ["dawn", "el-pais", "hurriyet", "le-matin", "le-monde", "la-times", "the-guardian",
+                  "indian-express", "korea-times", "the-statesman", "times-of-israel"],
+    "independent": ["civil-beat", "kyiv-independent", "global-voices"],
+    "agency": ["iran-press"],
+}
+LEGACY_TYPES = {key: kind for kind, ids in MEDIA_TYPES.items() for key in ids}
+LEGACY_GENRES = {"minab-the-guardian": "analysis", "minab-toi-reuters": "news", "minab-cbs-afp": "news",
+                 "dawn-2052793": "news", "abc-news-107527212": "news", "the-statesman-1503677182": "news"}
 
 SCHEMAS = {
     "events": pa.DataFrameSchema({
@@ -42,6 +52,7 @@ SCHEMAS = {
     "media": pa.DataFrameSchema({
         "id": TEXT,
         "name": TEXT,
+        "media_type": pa.Column(str, pa.Check.isin(["broadcast", "newspaper", "magazine", "independent", "agency", "unknown"]), required=False),
         "country_code": pa.Column(str, COUNTRY, nullable=True),
     }, unique=["id"], strict=True),
     "articles": pa.DataFrameSchema({
@@ -52,6 +63,8 @@ SCHEMAS = {
         "publication_date": DATE,
         "language": TEXT,
         "reporting_credit": pa.Column(str, nullable=True),
+        "genre": pa.Column(str, pa.Check.isin(["news", "analysis", "editorial", "opinion", "verification", "unknown"]), required=False),
+        "original_url": pa.Column(str, pa.Check.str_matches(r"^https?://[^\s/]+(?:[/?#][^\s]*)?$"), nullable=True, required=False),
     }, unique=["id"], strict=True),
     "coverages": pa.DataFrameSchema({
         "event_id": TEXT,
@@ -82,7 +95,7 @@ def validate_corpus(corpus):
     for name, schema in SCHEMAS.items():
         frame = pd.DataFrame(tables[name])
         # pandas infère « object » quand toute la colonne facultative est inconnue.
-        for column in ("country_code", "reporting_credit"):
+        for column in ("country_code", "reporting_credit", "original_url"):
             if column in frame and frame[column].isna().all():
                 frame[column] = frame[column].astype("string")
         schema.validate(frame, lazy=True)
@@ -111,6 +124,10 @@ def migrate_categories(connection):
         for category, ids in LEGACY.items():
             connection.execute("UPDATE events SET category=%s WHERE category IS NULL AND id=ANY(%s)",
                                (category, list(ids)))
+        for kind, ids in MEDIA_TYPES.items():
+            connection.execute("UPDATE media SET media_type=%s WHERE media_type IS NULL AND id=ANY(%s)", (kind, ids))
+        for key, genre in LEGACY_GENRES.items():
+            connection.execute("UPDATE articles SET genre=%s WHERE genre IS NULL AND id=%s", (genre, key))
 
 
 def write_catalog(connection, language, tables, *, editorial=False):
@@ -143,16 +160,20 @@ def write_catalog(connection, language, tables, *, editorial=False):
 
 def write_coverages(cursor, tables):
     cursor.executemany("""
-        INSERT INTO media (id, name, country_code) VALUES (%(id)s, %(name)s, %(country_code)s)
-        ON CONFLICT (id) DO UPDATE SET name = excluded.name, country_code = excluded.country_code
-    """, tables["media"])
+        INSERT INTO media (id, name, country_code, media_type)
+        VALUES (%(id)s, %(name)s, %(country_code)s, %(media_type)s)
+        ON CONFLICT (id) DO UPDATE SET name = excluded.name, country_code = excluded.country_code,
+            media_type = COALESCE(NULLIF(excluded.media_type,'unknown'), media.media_type)
+    """, ({"media_type": LEGACY_TYPES.get(row["id"]), **row} for row in tables["media"]))
     cursor.executemany("""
-        INSERT INTO articles (id, media_id, title, url, publication_date, language, reporting_credit)
-        VALUES (%(id)s, %(media_id)s, %(title)s, %(url)s, %(publication_date)s, %(language)s, %(reporting_credit)s)
+        INSERT INTO articles (id, media_id, title, url, publication_date, language, reporting_credit, genre, original_url)
+        VALUES (%(id)s, %(media_id)s, %(title)s, %(url)s, %(publication_date)s, %(language)s, %(reporting_credit)s,
+                %(genre)s, %(original_url)s)
         ON CONFLICT (id) DO UPDATE SET media_id = excluded.media_id, title = excluded.title, url = excluded.url,
             publication_date = excluded.publication_date, language = excluded.language,
-            reporting_credit = excluded.reporting_credit
-    """, tables["articles"])
+            reporting_credit = excluded.reporting_credit, genre = COALESCE(excluded.genre, articles.genre),
+            original_url = COALESCE(excluded.original_url, articles.original_url)
+    """, ({"genre": LEGACY_GENRES.get(row["id"]), "original_url": None, **row} for row in tables["articles"]))
     cursor.executemany("""
         INSERT INTO coverages (event_id, article_id, angle, annotation_basis)
         VALUES (%(event_id)s, %(article_id)s, %(angle)s, %(annotation_basis)s)

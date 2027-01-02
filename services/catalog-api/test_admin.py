@@ -63,6 +63,23 @@ class EditorialTest(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT visible FROM events").fetchone(), (False,))
         self.assertEqual(self.db.execute("SELECT count(*) FROM review_log").fetchone(), (3,))
 
+    def test_publication_genre_credit_and_wire(self):
+        first, second = self.draft["sources"]
+        first.update(genre="analysis", media_type="magazine", credit="Test Auteur")
+        second.update(genre="opinion", media_type="independent")
+        with self.assertRaisesRegex(HTTPException, "signature"):
+            self.act("publish")
+        second.update(genre="news", credit="Agence", wire_url=first["url"])
+        with self.assertRaisesRegex(HTTPException, "dépêche"):
+            self.act("publish")
+        second["wire_url"] = "https://example.org/wire"
+        self.act("publish")
+        self.assertCountEqual(self.db.execute("""
+            SELECT m.media_type, a.genre, a.reporting_credit, a.original_url
+            FROM articles a JOIN media m ON m.id=a.media_id
+        """).fetchall(), [("magazine","analysis","Test Auteur",None),
+                          ("independent","news","Agence","https://example.org/wire")])
+
     def test_reject_survives_refresh(self):
         with self.assertRaises(HTTPException):
             self.act("reject")

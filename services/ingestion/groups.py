@@ -1,7 +1,25 @@
 """Regroupements provisoires des titres récents, sans publication."""
 import re
 from datetime import timedelta
+from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
+
+
+# Sélection éditoriale pour NewsAPI. Le genre de chaque article reste à vérifier.
+DOMAINS = {
+    "bbc.co.uk": "broadcast", "bbc.com": "broadcast", "cbsnews.com": "broadcast",
+    "aljazeera.com": "broadcast", "theguardian.com": "newspaper", "reuters.com": "agency",
+    "theatlantic.com": "magazine", "newrepublic.com": "magazine", "newlinesmag.com": "magazine",
+    "foreignpolicy.com": "magazine", "time.com": "magazine", "bellingcat.com": "independent",
+    "globalvoices.org": "independent", "civilbeat.org": "independent", "kyivindependent.com": "independent",
+    "snopes.com": "independent",
+}
+
+
+def media_type(url):
+    host = urlsplit(url).hostname or ""
+    return next((kind for domain, kind in DOMAINS.items()
+                 if host == domain or host.endswith("." + domain)), "unknown")
 
 
 TOPICS = {
@@ -72,18 +90,19 @@ def enqueue(db):
         seen = {s["url"]: key for key, draft in cur for s in draft["sources"]}
         cur.execute("""
             SELECT DISTINCT ON (g.url) g.anchor_url, g.topic, c.url, c.title, c.source_name,
-                   c.language, c.published_at, c.original_article_uri, c.observed_at
+                   c.language, c.published_at, c.original_article_uri, c.observed_at, c.reporting_credit
             FROM news_groups g JOIN coverage_candidates c USING(url)
             WHERE c.provider IN ('newsapi','global_voices') AND c.published_at IS NOT NULL
             ORDER BY g.url, c.observed_at DESC
         """)
         batches = {}
-        for anchor, topic, url, title, name, lang, date, original, observed in cur:
+        for anchor, topic, url, title, name, lang, date, original, observed, credit in cur:
             batch = batches.setdefault(anchor, {"topic": topic, "sources": [], "parent": None})
             if url in seen:
                 batch["parent"] = seen[url]
                 continue
             batch["sources"].append(dict(url=url, title=title, name=name, language=lang,
+                                         credit=credit or "", media_type=media_type(url),
                                          date=date.date().isoformat(), original=original,
                                          observed=observed.isoformat() if observed else None))
         for batch in batches.values():

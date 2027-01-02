@@ -7,7 +7,7 @@ from urllib.error import HTTPError
 
 import psycopg
 
-from feeds import refresh
+from feeds import SELECTED_NEWS, refresh
 from groups import cluster
 from datetime import datetime, timedelta, timezone
 from targeted import process_pending, publish
@@ -18,6 +18,30 @@ ITEM = b"""<item><title>Festival de Tanger</title><link>https://fr.globalvoices.
 
 
 class FeedTest(unittest.TestCase):
+    @patch("feeds.fetch")
+    def test_selected_domains_share_budget_and_keep_credit(self, fetch):
+        posts = [{"title": "Earthquake damages central Tokyo station",
+                  "source": {"name": domain}, "url": "https://" + domain + "/story",
+                  "author": "Test Author", "publishedAt": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}
+                 for domain in ("www.newlinesmag.com", "www.newlinesmag.com", "bellingcat.com", "notbbc.com")]
+        fetch.return_value = json.dumps({"status": "ok", "articles": posts}).encode()
+        refresh(self.db, "news", selected=True)
+        refresh(self.db, "news")
+        fetch.assert_called_once_with(SELECTED_NEWS)
+        self.assertIn("domains=", SELECTED_NEWS)
+        draft, = self.db.execute("SELECT draft FROM reviews").fetchone()
+        self.assertCountEqual([(s["media_type"], s["credit"]) for s in draft["sources"]],
+                              [("independent", "Test Author"), ("magazine", "Test Author")])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM coverage_candidates").fetchone(), (2,))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM articles").fetchone(), (0,))
+
+    @patch("feeds.fetch")
+    def test_rss_creator(self, fetch):
+        creator = b'<dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">Auteur</dc:creator>'
+        fetch.return_value = b"<rss><channel>" + ITEM.replace(b"<title>", creator+b"<title>") + b"</channel></rss>"
+        refresh(self.db, "fr")
+        self.assertEqual(self.db.execute("SELECT reporting_credit FROM coverage_candidates").fetchone(), ("Auteur",))
+
     @patch("feeds.fetch")
     def test_newsapi_group_request(self, fetch):
         posts = [{"title": "Earthquake damages central Tokyo station " + word,

@@ -1,4 +1,4 @@
-"""Collecte locale des métadonnées RSS de Global Voices."""
+"""Collecte des métadonnées de Global Voices et NewsAPI."""
 import html
 import json
 import logging
@@ -16,7 +16,7 @@ import psycopg
 from defusedxml import ElementTree
 
 from import_candidates import import_batch, is_article_url
-from groups import regroup
+from groups import DOMAINS, media_type, regroup
 
 
 FEEDS = {"en": "https://globalvoices.org/feed/", "fr": "https://fr.globalvoices.org/feed/",
@@ -25,9 +25,10 @@ API = "https://globalvoices.org/wp-json/wp/v2/posts?per_page=100&_fields=id,date
 NEWS = "https://newsapi.org/v2/everything?" + urlencode({
     "q": "earthquake OR floods OR bombing OR airstrike OR propaganda OR disinformation OR war OR crash",
     "language": "en", "sortBy": "publishedAt", "pageSize": 100})
+SELECTED_NEWS = NEWS + "&" + urlencode({"domains": ",".join(DOMAINS)})
 
 
-def parse_news(data):
+def parse_news(data, selected=False):
     payload = json.loads(data)
     if payload.get("status") != "ok":
         raise ValueError("Réponse NewsAPI invalide")
@@ -38,7 +39,13 @@ def parse_news(data):
         name = (post.get("source") or {}).get("name")
         if not is_article_url(url) or not name or not title or title == "[Removed]":
             continue
+        if selected and media_type(url) == "unknown":
+            continue
+        credit = post.get("author")
+        if not isinstance(credit, str) or credit.strip() in ("", "[Removed]"):
+            credit = None
         results[url] = dict(url=url, title=title, source_name=name, language="en",
+                            reporting_credit=credit,
                             seen_at=now, published_at=post["publishedAt"], review_label="candidate")
     return {"provider": "newsapi", "cases": [{"id": "news:en", "results": list(results.values())}]}
 
@@ -70,7 +77,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def fetch(url):
     request = Request(url, headers={"User-Agent": "FakeNewsStudent/1.0 (local RSS reader)"})
-    if url == NEWS:
+    if url in (NEWS, SELECTED_NEWS):
         request.add_unredirected_header("X-Api-Key", os.environ["NEWSAPI_KEY"])
     with build_opener(NoRedirect).open(request, timeout=15) as response:
         return response.read(3_000_000)
@@ -88,6 +95,7 @@ def parse_feed(language, data):
         if not title or not is_article_url(url) or urlsplit(url).hostname != urlsplit(FEEDS[language]).hostname:
             continue
         results[url] = {"url": url, "title": title, "source_name": "Global Voices",
+                        "reporting_credit": item.findtext("{http://purl.org/dc/elements/1.1/}creator") or item.findtext("author"),
                         "source_uri": FEEDS[language], "language": language, "seen_at": now,
                         "published_at": parsedate_to_datetime(item.findtext("pubDate")).isoformat(),
                         "review_label": "candidate"}
@@ -110,7 +118,8 @@ def retry_after(error):
     return now
 
 
-def refresh(db, language, *, api=False):
+def refresh(db, language, *, api=False, selected=False):
+    # Même créneau pour les deux requêtes NewsAPI, y compris après un HTTP 429.
     url = NEWS if language == "news" else FEEDS[language]
     # Réserver et valider le créneau avant le réseau, même si le processus échoue ensuite.
     with db.transaction():
@@ -125,7 +134,7 @@ def refresh(db, language, *, api=False):
         return
     try:
         if language == "news":
-            batch = parse_news(fetch(NEWS))
+            batch = parse_news(fetch(SELECTED_NEWS if selected else NEWS), selected)
         else:
             batch = parse_api(fetch(API)) if api else parse_feed(language, fetch(url))
         with db.transaction():
@@ -146,11 +155,13 @@ if __name__ == "__main__":
     with psycopg.connect(autocommit=True) as db:
         db.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
         api = "--api" in sys.argv
+        if "--domains" in sys.argv and "--news" not in sys.argv:
+            raise SystemExit("--domains nécessite --news")
         if "--news" in sys.argv and not os.getenv("NEWSAPI_KEY"):
             raise SystemExit("NEWSAPI_KEY absente")
         for language in (["news"] if "--news" in sys.argv else ["en"] if api else FEEDS):
             try:
-                refresh(db, language, api=api)
+                refresh(db, language, api=api, selected="--domains" in sys.argv)
             except Exception:
                 logging.exception("Échec RSS %s", language)
                 failures.append(language)

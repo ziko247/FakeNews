@@ -2,6 +2,10 @@
 
 ## Administration locale
 
+La file **À traiter** vérifie les arrivées chaque minute quand la page est visible et sans modification en attente. Après publication ou refus, elle ouvre le dossier suivant. Les brouillons des dossiers sont enregistrés après 1,4 seconde sans saisie. Attendre la confirmation avant de fermer la page. La rédaction suggère le type et le pays connus du média ainsi que le genre quand le chemin de l’article l’indique. Vérifier ces propositions.
+
+Dans **Déclarations et positions**, reprendre une déclaration déjà attribuée pour remplir le texte, l’auteur et la source. Contrôler le pays de l’autorité et les justifications. Le décompte évolue pendant la saisie. La comparaison est enregistrée uniquement lors de sa validation explicite.
+
 Ouvrir [la rédaction](http://localhost:8080/admin). Sur ce poste, le mot de passe généré est dans `.env.admin` à la racine, hors Git. Le compte unique utilise une empreinte scrypt en base. La session expire après deux heures. Une nouvelle connexion remplace la précédente. Cette configuration HTTP est réservée à la machine locale.
 
 Sur une nouvelle installation, [importer le corpus de démonstration](#import-local-du-corpus) **avant** de créer le compte. Les commandes suivantes construisent les services puis initialisent le compte une seule fois. Ranger le mot de passe affiché dans un gestionnaire de mots de passe. Pour le renouveler, utiliser `python admin.py --reset` dans le conteneur du catalogue.
@@ -31,6 +35,8 @@ Les [annotations de démonstration](services/catalog-api/demo_comparisons.json) 
 
 ## Filtrer le fil et la recherche
 
+Le fil consulte le catalogue chaque minute quand la page est visible. L’heure indique la dernière vérification locale. Les suggestions de recherche reprennent les villes des dossiers affichés. **Plus de médias** trie la page selon le nombre de médias distincts. Le graphique indique les effectifs et les pourcentages parmi les médias analysés. Vert pour le soutien, rouge pour la contestation, bleu pour le récit sans avis et gris pour la position indéterminée.
+
 Choisir [Incendies](http://localhost:8080/?category=incendies) ou essayer [Minab dans les conflits](http://localhost:8080/?q=Minab&category=conflits). Changer de rubrique conserve la phrase et revient à la première page. « Toutes les catégories » enlève le filtre.
 
 `GET /events` et `GET /search` acceptent `category` avec les valeurs `conflits`, `catastrophes`, `accidents` ou `incendies`. PostgreSQL filtre avant la pagination et avant la sélection des dix meilleurs résultats. Une catégorie invalide renvoie HTTP 422.
@@ -45,6 +51,18 @@ docker compose up -d --build --wait frontend
 
 Cette séquence testée localement crée notamment la table `event_comparisons` et remplit les catégories manquantes des [dossiers connus](services/ingestion/import_demo.py). Les anciens dossiers inconnus restent visibles dans le fil général sous « Non classé ». Pour tout nouveau dossier, renseigner `category` dans l’objet événement du JSON. Une réimportation conserve la catégorie déjà enregistrée.
 
+## Revues, sites indépendants et analyses
+
+Dans [la rédaction](http://localhost:8080/admin), choisir **À traiter** puis **Complément · New Lines Magazine** ou **Complément · Bellingcat**. Vérifier le lien, la signature et le pays. Le type du média décrit l’éditeur, le genre décrit cet article. Les propositions restent modifiables. Une tribune exige une signature. Pour une reprise, renseigner le crédit et, si possible, le lien de la dépêche. Deux publications ayant la même origine connue ne peuvent pas être validées ensemble.
+
+Les deux propositions de [Minab](http://localhost:8080/?event=minab-2026-02-28) viennent d’un [lot enregistré](data/demo/targeted/diversity.json). Après la migration ci-dessus et la création du compte, cette commande les dépose dans la file privée sans doublon.
+
+```powershell
+docker compose run --rm ingestion python targeted.py --diversity
+```
+
+Essai local sur base isolée le 1er janvier 2027. Après deux validations, la fiche passe de cinq à sept articles. Le graphique conserve cinq médias analysés jusqu’à la relecture des deux nouveaux articles dans **Déclarations et positions**.
+
 ## Actualités récentes et groupes provisoires
 
 Pour les essais locaux, renseigner `NEWSAPI_KEY` dans le fichier ignoré `.env`. Le [forfait Developer](https://newsapi.org/pricing) réserve l’accès au développement, avec un délai de 24 h et 100 requêtes par jour. Le DAG `collect_news` démarre en pause sur une installation neuve. Après validation du forfait, l’activer dans Airflow. Le planificateur passe à 00 h 15, 06 h 15, 12 h 15 et 18 h 15 UTC. La commande manuelle partage le délai minimal de six heures avec le DAG.
@@ -57,6 +75,10 @@ docker compose exec -T db psql -U fakenews -c "SELECT topic, anchor_url, count(*
 ```
 
 Le connecteur demande une page de 100 titres anglais récents sur une sélection de crises. L’option `--api` lit séparément les articles de Global Voices et partage le créneau RSS anglais. Les clés restent hors de Git. Les essais du 30 décembre ont importé 99 candidats NewsAPI de 62 sources et 100 candidats Global Voices via son API.
+
+Le [DAG](infra/airflow/dags/collect_news.py) cible [16 domaines](services/ingestion/groups.py) aux passages de 00 h 15 et 12 h 15 UTC. Les deux autres passages gardent une recherche générale. Pour cibler les domaines manuellement, utiliser `docker compose run --rm ingestion python feeds.py --news --domains` à la place de la commande générale. Les deux modes partagent le même créneau. Le paramètre [domains de NewsAPI](https://newsapi.org/docs/endpoints/everything) limite les éditeurs. Le genre reste à vérifier lors de la relecture.
+
+Le 1er janvier, la commande a respecté un créneau déjà consommé. Le filtrage a été testé avec une réponse simulée et mesuré sur les [99 candidats enregistrés](docs/PLAN_CONSIGNES_PROF.md#2-diversifier-les-publications). La collecte ciblée en direct reste à confirmer après le rétablissement du DNS dans Docker.
 
 [groups.py](services/ingestion/groups.py) recalcule les groupes sur 30 jours. Il retient des thèmes par mots-clés, puis compare chaque titre au premier titre du groupe. Il faut trois termes communs et une similarité de Jaccard de 0,6 sur 48 h, ou deux noms commençant par une majuscule pour des titres d’attaque sur 12 h. Des chiffres incompatibles bloquent le rapprochement. Les groupes peuvent réunir à tort deux épisodes proches ou manquer une traduction.
 

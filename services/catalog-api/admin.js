@@ -2,6 +2,10 @@ const el = id => document.getElementById(id);
 const message = text => { el("message").textContent = text; };
 const categories = {"":"À classer", conflits:"Conflits et tensions", catastrophes:"Catastrophes",
                     accidents:"Accidents", incendies:"Incendies"};
+const mediaTypes = {unknown:"Non renseigné",broadcast:"Chaîne",newspaper:"Journal",magazine:"Revue",
+                    independent:"Site indépendant",agency:"Agence"};
+const genres = {unknown:"Non renseigné",news:"Actualité",analysis:"Analyse",editorial:"Éditorial",
+                opinion:"Tribune",verification:"Vérification"};
 const actions = {save:"Brouillon enregistré", publish:"Publié", reject:"Refusé", withdraw:"Retiré",
                  merge:"Fusion effectuée", merged:"Intégré à un autre dossier", split:"Sources séparées"};
 const stamp = value => new Date(value).toLocaleString("fr-FR", {dateStyle:"short", timeStyle:"short"});
@@ -40,10 +44,16 @@ function button(parent, title, run, css="secondary") {
 }
 
 let rows = [], current, dirty = false;
+let saveTimer, saving;
 const filter = el("filter");
 let lastFilter = filter?.value;
 const editable = row => ["pending","draft","comparisons"].includes(row.status);
-const discard = () => !dirty || confirm("Abandonner les modifications non enregistrées ?");
+function discard() {
+  if (saving) {message("Enregistrement en cours, réessayez dans un instant.");return false;}
+  if (dirty && !confirm("Abandonner les modifications non enregistrées ?")) return false;
+  clearTimeout(saveTimer);
+  return true;
+}
 
 function field(parent, obj, key, label, type="text") {
   const wrap = add(parent,"label",label);
@@ -77,9 +87,20 @@ function source(parent, s, draft) {
   if (s.original || draft.sources.some(x=>x.url!==s.url && x.title===s.title))
     add(card,"p","Reprise possible. Vérifiez le crédit.","notice");
   field(card,s,"selected","Retenir cette source","checkbox");
+  s.media_type ??= "unknown";
+  s.genre ??= "unknown";
+  s.basis ??= "title";
+  field(card,s,"media_type","Type de média à vérifier",mediaTypes);
+  field(card,s,"genre","Genre de la publication",genres);
   field(card,s,"angle","Angle de l’article","textarea");
   field(card,s,"basis","Base de lecture",{title:"Titre seul",excerpt:"Extrait",article_body:"Texte de l’article"});
   field(card,s,"credit","Auteur ou agence");
+  if (s.original) {
+    const original = add(card,"a","Consulter la dépêche d’origine");
+    if (/^https?:\/\//i.test(s.original)) original.href = s.original;
+    original.target = "_blank";
+    original.rel = "noopener noreferrer";
+  } else field(card,s,"wire_url","Lien vers la dépêche reprise, si connu","url");
   field(card,s,"country","Pays du média (code ISO, facultatif)");
   if (draft.attachment) return;
   const info = add(card,"details");
@@ -90,9 +111,11 @@ function source(parent, s, draft) {
 }
 
 function render(row) {
+  clearTimeout(saveTimer);
   current = row;
   dirty = false;
   const editor = el("editor");
+  editor.oninput = null;
   editor.replaceChildren();
   for (const b of el("queue").children) {
     if (b.dataset.id === row?.id) b.setAttribute("aria-current","true");
@@ -100,33 +123,66 @@ function render(row) {
   }
   if (!row) { add(editor,"p","Aucun dossier dans cette liste.","notice"); return; }
   const draft = structuredClone(row.draft);
+  const saved = add(editor,"small","","save-status");
+  if (editable(row)) {
+    saved.textContent = "Brouillon automatique activé";
+    editor.oninput = () => {
+      clearTimeout(saveTimer);
+      saved.textContent = "Modifications en attente…";
+      saveTimer = setTimeout(async () => {
+        if (saving) await saving;
+        if (current !== row || !dirty || editor.inert) return;
+        const snapshot = structuredClone(draft);
+        saving = api("reviews/"+row.id,{action:"save",version:row.version,draft:snapshot})
+          .then(()=>{
+            row.version++;
+            row.draft = snapshot;
+            row.status = "draft";
+            dirty = JSON.stringify(draft)!==JSON.stringify(snapshot);
+            saved.textContent = dirty ? "Modifications en attente…" : "Brouillon enregistré à "+new Date().toLocaleTimeString("fr-FR");
+          }).catch(error=>{saved.textContent="Brouillon non enregistré. "+error.message;})
+          .finally(()=>{saving=null;});
+        await saving;
+      },1400);
+    };
+  }
   const extra = {reason:"",target:""};
   async function decide(action) {
     if (["publish","withdraw","reject","merge","split"].includes(action) &&
         !confirm("Confirmer cette décision pour « "+draft.title+" » ?")) return;
-    const result = await api("reviews/"+row.id,{action,version:row.version,draft,
-      reason:extra.reason,target:action==="merge" ? extra.target || null : null});
+    clearTimeout(saveTimer);
+    editor.inert = true;
+    let result;
+    try {
+      if (saving) await saving;
+      result = await api("reviews/"+row.id,{action,version:row.version,draft,
+        reason:extra.reason,target:action==="merge" ? extra.target || null : null});
+    } finally { editor.inert = false; }
     dirty = false;
-    lastFilter = filter.value = result.status;
-    await refresh(row.id);
+    const next = ["publish","reject"].includes(action) && filter.value==="pending";
+    lastFilter = filter.value = next ? "pending" : result.status;
+    await refresh(next ? undefined : row.id);
     message(actions[action]+".");
   }
-  add(editor,"small","Reçu le "+stamp(row.created_at)+" / Version "+row.version);
+  add(editor,"small","Reçu le "+stamp(row.created_at));
+  add(editor,"h2",draft.attachment ? draft.sources[0].name : draft.title,"editor-title");
+  if (draft.attachment) add(editor,"p",draft.title);
   if (row.parent) add(editor,"p","Dossier associé à "+(rows.find(x=>x.id===row.parent)?.draft.title || row.parent),"notice");
   if (draft.attachment) add(editor,"p","Source complémentaire pour une fiche existante","notice");
   if (row.status==="published" || draft.attachment) add(editor,"a","Ouvrir la fiche publique","back-link").href="/?event="+encodeURIComponent(draft.attachment || row.id);
   const history = add(editor,"details");
   add(history,"summary","Historique des décisions ("+row.history.length+")");
   for (const log of row.history) add(history,"p",stamp(log.at)+" — "+actions[log.action]+" "+log.reason);
-  field(editor,draft,"title","Titre du dossier");
-  const meta = add(editor,"div","","fields");
-  field(meta,draft,"category","Catégorie",categories);
-  field(meta,draft,"date","Date de l’événement","date");
-  field(meta,draft,"city","Ville ou lieu");
-  field(meta,draft,"country","Pays de l’événement (ex. FR)");
-  field(meta,draft,"countries","Pays concernés (ex. FR, ES)");
-  field(editor,draft,"summary","Résumé en français","textarea");
-  if (draft.attachment) editor.querySelectorAll("input,select,textarea").forEach(input=>input.disabled=true);
+  if (!draft.attachment) {
+    field(editor,draft,"title","Titre du dossier");
+    const meta = add(editor,"div","","fields");
+    field(meta,draft,"category","Catégorie",categories);
+    field(meta,draft,"date","Date de l’événement","date");
+    field(meta,draft,"city","Ville ou lieu");
+    field(meta,draft,"country","Pays de l’événement (ex. FR)");
+    field(meta,draft,"countries","Pays concernés (ex. FR, ES)");
+    field(editor,draft,"summary","Résumé en français","textarea");
+  }
   add(editor,"h2","Sources à comparer");
   const grid = add(editor,"div","","sources");
   for (const s of draft.sources) source(grid,s,draft);
@@ -139,7 +195,7 @@ function render(row) {
     field(manage,extra,"target","Conserver cette fiche et ajouter les sources de",choices);
     button(manage,"Fusionner les sources",()=>decide("merge"));
   }
-  if (editable(row)) field(editor,extra,"reason","Motif obligatoire pour un refus");
+  if (editable(row)) field(editor,extra,"reason","Motif obligatoire pour un refus").oninput = e => {extra.reason=e.target.value; e.stopPropagation();};
   const preview = add(editor,"section");
   preview.hidden = true;
   preview.id = "preview";
@@ -152,6 +208,7 @@ function render(row) {
     add(preview,"p",draft.summary);
     for (const s of draft.sources.filter(s=>s.selected!==false)) {
       add(preview,"h3",s.name);
+      add(preview,"small",[mediaTypes[s.media_type],genres[s.genre],s.credit].filter(Boolean).join(" · "));
       add(preview,"p",s.angle || "Angle à rédiger");
       if (s.statement) add(preview,"p",s.author+" — "+s.statement);
     }
@@ -173,6 +230,7 @@ function list(id) {
     b.dataset.id=r.id;
     const count=new Set(r.draft.sources.map(s=>s.name)).size;
     add(b,"small",categories[r.draft.category]+" / "+count+" média"+(count===1?"":"s"));
+    if (r.draft.attachment) add(b,"small","Complément · " + r.draft.sources[0].name);
     add(b,"small",stamp(r.created_at)+(r.status==="draft"?" / Brouillon":""));
     b.onclick=()=>{if(discard()){message("");render(r);if(innerWidth<=800)el("editor").scrollIntoView();}};
   }
@@ -235,6 +293,28 @@ async function openComparison(id) {
   else if (declarations.length) add(editor,"p","Exemple de démonstration. Vérifiez les références avant validation.","notice");
   add(editor,"p","Une citation ne vaut pas approbation. Laissez les articles non lus hors du graphique. Justifiez chaque classement.");
   const refs = add(editor,"div");
+  const statements = event.disputed_claims.flatMap(claim=>claim.statements);
+  if (statements.length) {
+    const label = add(editor,"label","Reprendre une déclaration du dossier");
+    const pick = add(label,"select");
+    add(pick,"option","Choisir une déclaration déjà attribuée").value="";
+    for (const [i,s] of statements.entries())
+      add(pick,"option",s.attributed_to+" — "+s.summary.slice(0,70)).value=i;
+    pick.onchange = ()=>{
+      if (!pick.value) return;
+      const s = statements[Number(pick.value)];
+      pick.value="";
+      const existing = declarations.findIndex(r=>r.author===s.attributed_to && r.summary===s.summary);
+      if (existing>=0) {refs.children[existing].scrollIntoView();return;}
+      const article = s.article_ids.find(key=>Object.hasOwn(sources,key));
+      if (!article) {message("La publication qui rapportait cette déclaration a été retirée.");return;}
+      declarations.push({author:s.attributed_to,summary:s.summary,source_article_id:article,form:"paraphrase",ratings:{}});
+      dirty=true;
+      draw();
+      message("Vérifiez le statut officiel de l’auteur et indiquez le pays de l’autorité.");
+      refs.lastChild.querySelector("input").focus();
+    };
+  }
 
   function draw() {
     refs.replaceChildren();
@@ -252,6 +332,21 @@ async function openComparison(id) {
       field(official,ref,"official_date","Date du document","date");
       source.onchange = () => { official.hidden = Boolean(ref.source_article_id); };
       source.onchange();
+      const totals = add(block,"p","","totals");
+      totals.setAttribute("role","status");
+      function previewPositions() {
+        const groups = new Map();
+        for (const c of event.coverages) {
+          const stance = ref.ratings[c.article_id]?.stance;
+          if (!stance) continue;
+          const old = groups.get(c.media.id);
+          groups.set(c.media.id,old && old!==stance ? "unknown" : stance);
+        }
+        totals.replaceChildren();
+        for (const [key,label] of Object.entries({support:"Soutien",oppose:"Contestation",report:"Sans avis",unknown:"Indéterminé"}))
+          add(totals,"span",label+" ("+[...groups.values()].filter(x=>x===key).length+")",key);
+      }
+      previewPositions();
       const grid = add(block,"div","","sources");
       for (const c of event.coverages) {
         const card = add(grid,"div","","source");
@@ -263,14 +358,15 @@ async function openComparison(id) {
         add(card,"small",({title:"Titre seul",excerpt:"Extrait",article_body:"Texte de l’article"})[c.annotation_basis] +
           " · " + (c.reporting_credit || "Crédit inconnu"));
         add(card,"p",c.angle);
-        const rating = ref.ratings[c.article_id] ??= {stance:"",kind:"article",reason:""};
+        const kind = c.genre === "opinion" ? "opinion" : c.original_url ? "wire" : "article";
+        const rating = ref.ratings[c.article_id] ??= {stance:"",kind,reason:""};
         const stance = field(card,rating,"stance","Lecture de cette déclaration",{
           "":"Non analysé",unknown:"Indéterminée",report:"Rapporte sans avis",support:"Soutient",oppose:"Conteste"});
         const details = add(card,"div");
-        field(details,rating,"kind","Attribution",{article:"Article",wire:"Reprise d’agence",opinion:"Tribune signée"});
+        field(details,rating,"kind","Attribution",{article:"Article",wire:"Reprise d’agence",opinion:"Tribune signée"}).disabled = kind !== "article";
         field(details,rating,"reason","Justification publique","textarea");
-        stance.onchange = () => { details.hidden = !rating.stance; };
-        stance.onchange();
+        details.hidden = !rating.stance;
+        stance.onchange = () => { details.hidden = !rating.stance; previewPositions(); };
       }
       button(block,"Supprimer cette déclaration",()=>{
         if (!confirm("Retirer cette déclaration et ses annotations à la prochaine validation ?")) return;
@@ -322,9 +418,26 @@ if (el("login")) {
     catch(error){message(error.message);}
   };
 } else {
+  window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
+  setInterval(async()=>{
+    if (document.hidden || filter.value!=="pending" || dirty || saving) return;
+    const selected = current;
+    try {
+      const fresh = await api("reviews");
+      if (dirty || saving || current!==selected || filter.value!=="pending" || el("editor").inert) return;
+      if (fresh.some(r=>editable(r) && !rows.some(old=>old.id===r.id))) {
+        rows=fresh;
+        list(selected?.id);
+        message("Nouveaux dossiers reçus.");
+      }
+    } catch (error) {message(error.message);}
+  },60000);
   filter.onchange=()=>{
     if (!discard()) {filter.value=lastFilter;return;}
     lastFilter=filter.value;
+    el("queue").replaceChildren();
+    render(null);
+    el("editor").textContent = "Chargement…";
     message("");refresh().catch(e=>message(e.message));
   };
   el("logout").onclick=async()=>{if(discard()){await api("logout",{}); location.reload();}};

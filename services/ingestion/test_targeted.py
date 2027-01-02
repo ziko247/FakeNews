@@ -67,6 +67,22 @@ class TargetedTest(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT count(*) FROM reviews WHERE draft ? 'attachment'").fetchone(), (3,))
         self.assertEqual(self.db.execute("SELECT count(*) FROM coverages WHERE event_id='minab-2026-02-28'").fetchone(), (2,))
 
+    def test_diversity_only_in_private_queue(self):
+        import json
+        from import_demo import validate_corpus, write_catalog
+        write_catalog(self.db, *validate_corpus(json.loads(Path("/data/dossiers.json").read_text(encoding="utf-8"))))
+        with self.assertRaisesRegex(ValueError, "rédaction"):
+            publish_local_sources(self.db, diversity=True)
+        self.db.execute("INSERT INTO editor_account (salt,password_hash) VALUES ('test','test')")
+        for _ in range(2):
+            publish_local_sources(self.db, diversity=True)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM coverage_candidates").fetchone(), (2,))
+        self.assertCountEqual(self.db.execute("""
+            SELECT draft #>> '{sources,0,media_type}',draft #>> '{sources,0,genre}',draft #>> '{sources,0,country}' FROM reviews
+            WHERE status='pending' AND draft->>'attachment'='minab-2026-02-28'
+        """).fetchall(), [("magazine","analysis","US"), ("independent","verification","NL")])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM coverages WHERE event_id='minab-2026-02-28'").fetchone(), (2,))
+
     def test_country_review_is_scoped_and_unpublished(self):
         for country, source in [("IR", "Iran Press"), ("US", "CBS News"), ("IL", "The Times of Israel")]:
             self.db.execute("INSERT INTO collection_requests (query, country_code) VALUES (%s, %s)",

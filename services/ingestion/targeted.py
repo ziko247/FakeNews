@@ -93,13 +93,18 @@ def collect(connection, query, country):
     return None
 
 
-def publish_local_sources(connection):
+def publish_local_sources(connection, *, diversity=False):
     """Ajouter les angles relus aux fiches existantes, même sans demande du lecteur."""
     from import_candidates import import_batch
     from publish_coverage import publish_coverage
 
     private = connection.execute("SELECT 1 FROM editor_account").fetchone()
-    batch = json.loads((SOURCES / "local_sources.json").read_text(encoding="utf-8"))
+    if diversity and not private:
+        raise ValueError("Initialisez la rédaction avant de proposer ces publications.")
+    filename = "diversity.json" if diversity else "local_sources.json"
+    batch = json.loads((SOURCES / filename).read_text(encoding="utf-8"))
+    if diversity:
+        import_batch(connection, batch)
     for case in batch["cases"]:
         event_id = case["id"]
         with connection.transaction():
@@ -121,7 +126,8 @@ def publish_local_sources(connection):
                                              WHERE s->>'url'=%s""", (row["url"],)).fetchone():
                         continue
                     source = dict(url=row["url"], title=row["title"], language=row["language"],
-                                  name=row["source_name"], country=row["provider_source_country"],
+                                  name=row["source_name"], country=row.get("provider_source_country", ""),
+                                  genre=row.get("genre", "unknown"), media_type=row.get("media_type", "unknown"),
                                   credit=row.get("reporting_credit") or "", date=row["publication_date"],
                                   basis="excerpt", angle=row["angle"], original=row.get("original_url"))
                     draft = dict(attachment=event_id, title=event[0], category=event[1] or "",
@@ -253,13 +259,17 @@ def publish(connection, path, request_id=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--publish", type=Path, help="Dossier relu à publier")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--publish", type=Path, help="Dossier relu à publier")
+    mode.add_argument("--diversity", action="store_true", help="Proposer deux sources de Minab à la rédaction")
     parser.add_argument("--request", type=UUID, help="Identifiant de la demande RSS relue")
     args = parser.parse_args()
     if args.request and not args.publish:
         parser.error("--request nécessite --publish")
     with psycopg.connect() as connection:
-        if args.publish:
+        if args.diversity:
+            publish_local_sources(connection, diversity=True)
+        elif args.publish:
             publish(connection, args.publish, args.request)
             print("Dossier publié.")
         else:

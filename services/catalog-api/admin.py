@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, SecretStr
 from comparisons import Revision, save_comparison
+from groups import media_type
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
 COOKIE = "fn_editor"
@@ -109,11 +110,29 @@ def logout(response: Response):
 @router.get("/reviews", dependencies=[Depends(require_editor)])
 def reviews():
     with psycopg.connect(row_factory=psycopg.rows.dict_row) as db:
-        return db.execute("""
+        known = {m["name"].casefold(): m for m in db.execute("SELECT name,country_code,media_type FROM media")}
+        rows = db.execute("""
             SELECT r.*, COALESCE((SELECT jsonb_agg(jsonb_build_object('at',at,'action',action,'reason',reason)
                 ORDER BY at DESC) FROM review_log WHERE review_id=r.id),'[]') AS history
             FROM reviews r ORDER BY created_at DESC,id
         """).fetchall()
+    for row in rows:
+        for source in row["draft"]["sources"]:
+            if row["status"] != "pending":
+                continue
+            outlet = known.get(source["name"].casefold(), {})
+            if not source.get("country"):
+                source["country"] = outlet.get("country_code") or ""
+            if source.get("media_type", "unknown") == "unknown":
+                source["media_type"] = outlet.get("media_type") or media_type(source["url"])
+            if source.get("genre", "unknown") == "unknown":
+                sections = urlsplit(source["url"]).path.lower().split("/")
+                for section, genre in (("editorial","editorial"), ("fact-check","verification"),
+                                       ("analysis","analysis"), ("news","news")):
+                    if section in sections:
+                        source["genre"] = genre
+                        break
+    return rows
 
 
 class Annotation(BaseModel, str_strip_whitespace=True):
@@ -121,6 +140,9 @@ class Annotation(BaseModel, str_strip_whitespace=True):
     selected: bool = True
     angle: str = Field("", max_length=2000)
     credit: str = Field("", max_length=200)
+    media_type: Literal["unknown", "broadcast", "newspaper", "magazine", "independent", "agency"] = "unknown"
+    genre: Literal["unknown", "news", "analysis", "editorial", "opinion", "verification"] = "unknown"
+    wire_url: str = Field("", max_length=2048)
     country: str = Field("", pattern="^([A-Z]{2})?$")
     basis: Literal["title", "excerpt", "article_body"] = "title"
     author: str = Field("", max_length=200)
@@ -172,11 +194,26 @@ def publish(db, key, draft):
         parsed = urlsplit(url)
         check(parsed.scheme in ("https","http") and parsed.hostname and not parsed.username, "Lien invalide.")
         check(item["angle"], "Résumez l’angle de chaque source retenue.")
-        origin = item.get("original") or url
+        original = item.get("original") or item["wire_url"]
+        if original:
+            try:
+                wire = urlsplit(original)
+            except ValueError as exc:
+                raise HTTPException(422, "Lien de dépêche invalide.") from exc
+            check(wire.scheme in ("https","http") and wire.hostname and wire.username is None and original != url,
+                  "Vérifiez le lien de la dépêche d’origine.")
+        if item["genre"] == "opinion" or original:
+            check(item["credit"], "Précisez la signature de la tribune ou le crédit de la dépêche.")
+        origin = original or url
+        if "attachment" in draft:
+            check(not db.execute("""
+                SELECT 1 FROM coverages c JOIN articles a ON a.id=c.article_id
+                WHERE c.event_id=%s AND (a.url=%s OR a.original_url=%s OR a.original_url=%s)
+            """, (event_id, origin, origin, url)).fetchone(), "Cette dépêche figure déjà dans le dossier.")
         check(origin not in origins, "Deux sources reprennent la même dépêche. Gardez une seule version.")
         origins.add(origin)
         name = item["name"]
-        previous = db.execute("SELECT id,country_code FROM media WHERE name=%s ORDER BY id LIMIT 1",
+        previous = db.execute("SELECT id,country_code,media_type FROM media WHERE name=%s ORDER BY id LIMIT 1",
                               (name,)).fetchone()
         country = item["country"] or None
         if previous:
@@ -184,11 +221,17 @@ def publish(db, key, draft):
             country = previous[1]
         media_id = previous[0] if previous else "media-" + hashlib.sha256(name.encode()).hexdigest()
         check(media_id not in media or country == media[media_id]["country_code"], "Pays incohérent pour " + name)
-        media[media_id] = dict(id=media_id, name=name, country_code=country)
+        kind = item["media_type"]
+        known = media.get(media_id, {}).get("media_type") or (previous and previous[2])
+        if known and known != "unknown":
+            check(kind in ("unknown", known), "Type de média incohérent pour " + name)
+            kind = known
+        media[media_id] = dict(id=media_id, name=name, country_code=country, media_type=kind)
         article_id = f"{key}-{index}"
         corpus["articles"].append(dict(id=article_id, media_id=media_id, title=item["title"], url=url,
                                       language=item["language"], publication_date=item["date"],
-                                      reporting_credit=item["credit"] or None))
+                                      reporting_credit=item["credit"] or None, genre=item["genre"],
+                                      original_url=original or None))
         corpus["coverages"].append(dict(event_id=event_id, article_id=article_id, angle=item["angle"],
                                         annotation_basis=item["basis"]))
         check(bool(item["statement"]) == bool(item["author"]), "Précisez la déclaration et son auteur ensemble.")

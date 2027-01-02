@@ -21,3 +21,4 @@ node_modules/
 # Résultats locaux des expériences
 mlruns/
 mlartifacts/
+docs/

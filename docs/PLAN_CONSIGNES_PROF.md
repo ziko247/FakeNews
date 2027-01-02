@@ -1,6 +1,6 @@
 # FakeNews — Plan de conception pour les quatre consignes du professeur
 
-Au 1er janvier 2027, les phases A, B et C sont vérifiées localement. La phase D reste à réaliser. Ce plan précise notamment la publication prévue à l’étape 18. L’étape 15 reste reportée.
+Au 1er janvier 2027, les phases A, B et C sont vérifiées localement. Le parcours de la phase D fonctionne sur lot enregistré. La collecte ciblée NewsAPI reste à confirmer en direct. L’étape 15 reste reportée.
 
 ## 1. Comparer les médias à une déclaration officielle
 
@@ -51,7 +51,16 @@ Séparer le type de média (chaîne, journal, revue, site indépendant, agence) 
 2. Si les analyses manquent, tester [The Guardian Open Platform](https://open-platform.theguardian.com/documentation/search) par rubrique et étiquette, sous réserve d’accès et de quota. Ce second connecteur reste à tester.
 3. Conserver titre, lien, auteur, date, langue et crédit. Vérifier le genre et l’origine dans l’administration. Dédupliquer les URL et identifier les reprises avant publication.
 
-**Contrôle prévu.** Retrouver sur un même dossier une source audiovisuelle, une revue ou un site indépendant et une analyse signée. Vérifier chaque lien et la distinction entre auteur et éditeur.
+**Contrôle sur Minab.** En base isolée, la rédaction a ajouté à CBS News et à [l’analyse de Tess McClure](https://www.theguardian.com/global-development/2026/mar/10/iran-minab-school-bombing-shajareh-tayyebeh-primary-what-evidence-us-responsible) deux publications vérifiées sur leurs sites. [New Lines Magazine](https://newlinesmag.com/running-notes/investigation-debunks-claims-irgc-bombed-iranian-school/) publie l’analyse de Nilo Tabrizy. [Bellingcat](https://www.bellingcat.com/news/2026/03/27/new-videos-reveal-more-details-about-iran-girls-school-strike/) crédite son équipe Conflict and Human Rights Team. Les pays reprennent les adresses de [New Lines à Washington](https://newlinesmag.com/write-to-new-lines/) et de [Bellingcat à Amsterdam](https://www.bellingcat.com/contact).
+
+**Mesure hors ligne.** Parmi les 99 URL NewsAPI déjà enregistrées, les domaines sélectionnés repèrent 7 articles de revues, 5 de chaînes et 1 de site indépendant. Les 86 autres restent à qualifier. Le tableau compte les URL distinctes par mots du titre anglais, sans distinction de casse. Un titre est une piste à vérifier.
+
+| Sélection dans les titres | URL | Revues | Sites indépendants | Chaînes | Hors sélection |
+|---|---:|---:|---:|---:|---:|
+| Cuba et strike ou attack | 16 | 5 | 1 | 1 | 9 |
+| Ukraine ou Russia, avec prisoner ou exchange | 2 | 0 | 0 | 0 | 2 |
+
+Une sélection stricte aurait écarté les deux pistes du second sujet. Le DAG conserve donc deux passages généralistes sur quatre. Le dernier appel général a échoué sur le DNS de Docker. Le filtre par domaine a été simulé et la protection du créneau vérifiée. Le connecteur Guardian reste conditionnel et n’a pas été activé.
 
 ## 3. Filtrer par catégorie
 

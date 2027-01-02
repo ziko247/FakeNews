@@ -1,0 +1,36 @@
+{
+  "provider": "manual_review",
+  "cases": [
+    {
+      "id": "minab-2026-02-28",
+      "results": [
+        {
+          "source_name": "New Lines Magazine",
+          "provider_source_country": "US",
+          "media_type": "magazine",
+          "genre": "analysis",
+          "title": "Investigation Debunks Claims IRGC Bombed Iranian School",
+          "url": "https://newlinesmag.com/running-notes/investigation-debunks-claims-irgc-bombed-iranian-school/",
+          "language": "en",
+          "review_label": "same_episode",
+          "publication_date": "2026-03-02",
+          "reporting_credit": "Nilo Tabrizy",
+          "angle": "Nilo Tabrizy explique comment elle a vérifié les premières vidéos. Elle relève qu’une image utilisée pour accuser les Gardiens de la révolution montrait une autre ville, Zandjan."
+        },
+        {
+          "source_name": "Bellingcat",
+          "provider_source_country": "NL",
+          "media_type": "independent",
+          "genre": "verification",
+          "title": "Two Waves of Bombing: New Videos Reveal Further Details About Iran School Strike",
+          "url": "https://www.bellingcat.com/news/2026/03/27/new-videos-reveal-more-details-about-iran-girls-school-strike/",
+          "language": "en",
+          "review_label": "same_episode",
+          "publication_date": "2026-03-27",
+          "reporting_credit": "Conflict and Human Rights Team",
+          "angle": "L’équipe de Bellingcat géolocalise deux vidéos diffusées par le ministère iranien des Affaires étrangères. Elle distingue les frappes près de l’école de celles qui touchent le complexe militaire voisin."
+        }
+      ]
+    }
+  ]
+}

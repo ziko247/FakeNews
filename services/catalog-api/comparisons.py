@@ -62,15 +62,20 @@ def save_comparison(db, event_id, body):
                         (event_id,)).fetchone()[0]
     if latest != body.revision:
         raise HTTPException(409, "La comparaison a changé. Actualisez la fiche.")
-    articles = dict(db.execute("""
-        SELECT c.article_id, a.reporting_credit FROM coverages c JOIN articles a ON a.id=c.article_id
+    articles = {key: (credit, genre, origin) for key, credit, genre, origin in db.execute("""
+        SELECT c.article_id, a.reporting_credit, a.genre, a.original_url FROM coverages c JOIN articles a ON a.id=c.article_id
         WHERE c.event_id=%s FOR SHARE
-    """, (event_id,)))
+    """, (event_id,))}
     for ref in body.declarations:
         if (ref.source_article_id and ref.source_article_id not in articles) or ref.ratings.keys() - articles.keys():
             raise HTTPException(422, "Chaque article doit appartenir à ce dossier.")
         for key, rating in ref.ratings.items():
-            if rating.kind in ("opinion", "wire") and not articles[key]:
+            credit, genre, origin = articles[key]
+            if genre == "opinion":
+                rating.kind = "opinion"
+            elif origin:
+                rating.kind = "wire"
+            if rating.kind in ("opinion", "wire") and not credit:
                 raise HTTPException(422, "La tribune ou la dépêche doit être créditée.")
     db.execute("""
         INSERT INTO event_comparisons (event_id,revision,validated_by,declarations)

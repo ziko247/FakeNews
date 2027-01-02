@@ -42,6 +42,7 @@ function feedUrl(start, name = section, phrase = searchQuery) {
   if (phrase) query.set("q", phrase);
   else if (start) query.set("offset", start);
   if (name) query.set("category", name);
+  if (!phrase && params.get("sort")==="media") query.set("sort","media");
   return query.size ? `/?${query}` : "/";
 }
 
@@ -50,6 +51,7 @@ function eventUrl(id) {
   if (searchQuery) query.set("q", searchQuery);
   else if (offset) query.set("offset", offset);
   if (section) query.set("category", section);
+  if (params.get("sort")==="media") query.set("sort","media");
   return `/?${query}`;
 }
 
@@ -109,7 +111,7 @@ function collectionRequest(payload, label) {
     box.setAttribute("aria-label", country);
   }
   let requestId;
-  const key = payload.country_code && `collection:${payload.event_id}:${payload.country_code}`;
+  const key = payload.q ? "search:" + payload.q : `collection:${payload.event_id}:${payload.country_code}`;
   let started;
   let timer;
   // Le suivi doit fonctionner même si le navigateur refuse le stockage local.
@@ -155,8 +157,9 @@ function collectionRequest(payload, label) {
       if (job.status === "queued") {
         const seconds = Math.floor((Date.now() - started) / 1000);
         if (seconds >= 90) {
-          message.textContent = "La demande reste en file après 90 s. Vérifie le DAG collect_requests dans Airflow.";
+          message.textContent = "Le traitement prend plus de temps que prévu. Vérification automatique toutes les 30 secondes.";
           action("Vérifier l’état");
+          timer = setTimeout(() => update(job.id), 30000);
           return;
         }
         message.textContent = `En file depuis ${seconds} s. Airflow passe chaque minute. Suivi automatique en cours.`;
@@ -171,6 +174,7 @@ function collectionRequest(payload, label) {
           window.location.href));
       } else if (job.status === "review") {
         action("Vérifier l’état");
+        timer = setTimeout(() => update(job.id), 30000);
       } else {
         requestId = undefined;
         action(job.status === "empty" && payload.q ? "Vérifier les nouveaux titres" : "Réessayer");
@@ -205,6 +209,31 @@ function showFeed(feed) {
     nav.append(tab);
   }
   page.append(nav);
+  if (!searchQuery) {
+    const tools = element("div", undefined, "feed-tools");
+    const checked = new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+    tools.append(element("span","Fil vérifié à " + checked,"checked"));
+    const sort = element("select");
+    sort.setAttribute("aria-label","Ordre des dossiers de la page");
+    sort.append(new Option("Plus récents","date"), new Option("Plus de médias","media"));
+    sort.value = params.get("sort")==="media" ? "media" : "date";
+    if (sort.value === "media") events.sort((a,b)=>b.media_names.length-a.media_names.length);
+    sort.onchange = () => {
+      params.set("sort",sort.value);
+      history.replaceState(null,"","?"+params);
+      page.replaceChildren();
+      showFeed(structuredClone(feedSnapshot));
+      page.querySelector(".feed-tools select").focus();
+    };
+    tools.append(sort);
+    page.append(tools);
+    const input = document.querySelector("#event-query");
+    const suggestions = element("datalist");
+    suggestions.id = "suggestions";
+    for (const item of events) suggestions.append(new Option(item.title,item.location.city));
+    input.setAttribute("list",suggestions.id);
+    page.append(suggestions);
+  }
   if (searchQuery) {
     document.title = "FakeNews · Résultats de recherche";
     page.append(link("Retour au fil", feedUrl(0, section, ""), "back-link"), element("h1", `Résultats pour « ${searchQuery} »`, "result-heading"));
@@ -227,6 +256,7 @@ function showFeed(feed) {
     const heading = element("h2");
     heading.append(link(event.title, eventUrl(event.id)));
     const sources = element("div", undefined, "byline");
+    sources.append(element("b",event.media_names.length + (event.media_names.length===1 ? " média":" médias")));
     for (const name of event.media_names) sources.append(element("span", name));
     card.append(eventMeta(event), heading);
     if (!lead || index === 0 || index >= 3) card.append(element("p", event.summary, "summary"));
@@ -252,15 +282,24 @@ function showFeed(feed) {
   }
 }
 
+const mediaTypes = {broadcast:"Chaîne",newspaper:"Journal",magazine:"Revue",independent:"Site indépendant",agency:"Agence"};
+const genres = {news:"Actualité",analysis:"Analyse",editorial:"Éditorial",opinion:"Tribune",verification:"Vérification"};
+
 function showCoverage(coverage) {
   const card = element("article", undefined, "coverage-card");
   const meta = [countryName(coverage.media.country_code), dates.format(new Date(coverage.publication_date)),
     languages.of(coverage.language)].join(" / ");
-  card.append(element("p", meta, "meta"), element("h3", coverage.media.name), element("p", coverage.angle, "angle"));
+  card.append(element("p", meta, "meta"), element("h3", coverage.media.name));
+  const labels = [mediaTypes[coverage.media.media_type], genres[coverage.genre]].filter(Boolean);
+  if (labels.length) card.append(element("p", labels.join(" · "), "publication-type"));
+  if (coverage.genre === "opinion") card.append(element("small","Cette tribune engage son auteur."));
+  card.append(element("p", coverage.angle, "angle"));
 
   const details = element("p", evidenceLabels[coverage.annotation_basis], "evidence");
   if (coverage.reporting_credit) details.append(` / ${coverage.reporting_credit}`);
   card.append(details);
+  if (coverage.original_url && /^https?:\/\//i.test(coverage.original_url))
+    card.append(link("Consulter la dépêche reprise", coverage.original_url, "source-link"));
   const original = new URL(coverage.url);
   if (original.protocol === "https:" || original.protocol === "http:") {
     const source = link("Lire l’article original", original.href, "source-link");
@@ -365,22 +404,36 @@ function showPositions(event, cards, countLabel, comparison) {
     buttons.clear();
     const total = Object.keys(ref.media_positions).length;
     if (total) {
-      chart.append(element("h2", total + (total === 1 ? " média analysé" : " médias analysés")),
-        element("p", "Sélectionnez une barre pour filtrer les articles."));
+      chart.append(element("h2", "Positions des médias"),
+        element("p", "Sélectionnez une position pour filtrer les articles."));
+      const plot = element("div", undefined, "plot");
+      const ring = element("div", undefined, "ring");
+      const centre = element("div");
+      centre.append(element("strong", total),element("span",total===1?"média analysé":"médias analysés"));
+      ring.append(centre);
+      const legend = element("div");
+      plot.append(ring,legend);
+      chart.append(plot);
+      let start = 0;
+      const slices = [];
       for (const [key, title] of Object.entries(stanceLabels)) {
         const count = ref.counts[key];
+        const share = count / total * 100;
+        if (count) slices.push("var(--"+key+") "+start+"% "+(start+share)+"%");
+        start += share;
         const button = element("button", undefined, "bar-row " + key);
         const track = element("span", undefined, "track");
         const fill = element("span");
         fill.style.width = (100 * count / total) + "%";
         track.append(fill);
-        button.append(element("span", title), track, element("strong", count));
+        button.append(element("span", title), track, element("strong", count),element("small", Math.round(share)+" %"));
         button.disabled = !count;
         button.setAttribute("aria-controls", cards.id);
         button.onclick = () => filter(button.getAttribute("aria-pressed") === "true" ? null : key);
         buttons.set(key, button);
-        chart.append(button);
+        legend.append(button);
       }
+      ring.style.background = "conic-gradient(" + slices.join(",") + ")";
       const actions = element("div", undefined, "chart-actions");
       actions.append(live, reset);
       chart.append(actions, element("p", "Chaque média analysé compte une fois. Les reprises d’agence ne constituent pas des confirmations indépendantes."));
@@ -395,7 +448,9 @@ function showPositions(event, cards, countLabel, comparison) {
       card.querySelector(".reading")?.remove();
       const rating = ref.ratings[item.article_id];
       const reading = element("div", undefined, "reading");
+      card.dataset.stance = rating?.stance || "";
       if (rating) {
+        reading.classList.add(rating.stance);
         const title = {support:"Soutient", oppose:"Conteste", report:"Rapporte sans avis", unknown:"Position indéterminée"};
         const byline = rating.kind === "opinion" ? "Tribune de " + item.reporting_credit + " · Avis de l’auteur uniquement" :
           rating.kind === "wire" ? "Reprise de dépêche · " + item.reporting_credit : "";
@@ -445,6 +500,7 @@ function showEvent(event) {
   page.append(header, showPositions(event, cards, title.lastChild, comparison), coverage, comparison);
 }
 
+let feedSnapshot;
 showFeedHeader();
 status.textContent = "Chargement de l’actualité…";
 try {
@@ -464,7 +520,28 @@ try {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (eventId) showEvent(data);
-    else showFeed(data);
+    else {
+      feedSnapshot = structuredClone(data);
+      showFeed(data);
+      if (!searchQuery) setInterval(async () => {
+        if (document.hidden) return;
+        try {
+          const response = await fetch("/api/"+path,{cache:"no-store",signal:AbortSignal.timeout(10000)});
+          if (!response.ok) throw Error();
+          const fresh = await response.json();
+          if (JSON.stringify(feedSnapshot) !== JSON.stringify(fresh)) {
+            const focused = document.activeElement;
+            const sortFocused = focused.matches(".feed-tools select");
+            if (page.contains(focused) && !sortFocused) return;
+            feedSnapshot = structuredClone(fresh);
+            page.replaceChildren();
+            showFeed(fresh);
+            if (sortFocused) page.querySelector(".feed-tools select").focus({preventScroll:true});
+          }
+          page.querySelector(".checked").textContent = "Fil vérifié à " + new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+        } catch { page.querySelector(".checked").textContent = "Mise à jour indisponible"; }
+      },60000);
+    }
   }
   status.hidden = true;
 } catch {
